@@ -265,6 +265,32 @@ fun backupDestinationFolderName(sourceLabel: String): String {
     return "Auto Backup – $clean"
 }
 
+/**
+ * Display name that keeps a short extension together so large-font wrapping
+ * cannot split "clip.mp4" into "clip.m" / "p4". Word joiners are invisible.
+ */
+fun fileNameForUi(name: String): String {
+    val dot = name.lastIndexOf('.')
+    if (dot <= 0 || dot >= name.lastIndex) return name
+    val ext = name.substring(dot + 1)
+    if (ext.length > 8 || ext.any { it.isWhitespace() }) return name
+    return name.substring(0, dot) + "\u2060.\u2060" + ext
+}
+
+/** Collapse dash variants and spaces so Auto Backup folder names can match. */
+fun normalizeFolderName(name: String): String =
+    name.trim()
+        .replace('\u2013', '-')
+        .replace('\u2014', '-')
+        .replace('\u2212', '-')
+        .replace(Regex("\\s+"), " ")
+        .lowercase()
+
+fun isAutoBackupFolderName(name: String): Boolean {
+    val n = normalizeFolderName(name)
+    return n == "auto backup" || n.startsWith("auto backup -") || n.startsWith("auto backup-")
+}
+
 /** Per-source backup folders created since 0.10.0. */
 fun isAutoBackupSourceFolderName(name: String): Boolean {
     val clean = name.trim()
@@ -287,6 +313,40 @@ fun pruneEmptyLegacyAutoBackup(state: FolderState): FolderState {
     }
     if (emptyLegacy.isEmpty()) return state
     return emptyLegacy.fold(state) { next, folder -> next.deleteFolder(folder.id) }
+}
+
+/**
+ * Local-only merge of duplicate Auto Backup folders (same normalized name).
+ * File assignments move to the keeper folder. Cloud files are never deleted,
+ * moved, or re-uploaded. An empty generic "Auto Backup" folder is dropped
+ * from local metadata when a more specific Auto Backup folder already exists.
+ */
+fun mergeDuplicateAutoBackupFolders(state: FolderState): FolderState {
+    var next = state
+    val groups = next.folders
+        .filter { isAutoBackupFolderName(it.name) }
+        .groupBy { normalizeFolderName(it.name) }
+    groups.values.forEach { group ->
+        if (group.size < 2) return@forEach
+        val keeper = group.sortedWith(
+            compareByDescending<DriveFolder> { folder ->
+                next.assignments.values.count { it == folder.id }
+            }.thenBy { it.createdAtMillis },
+        ).first()
+        group.filter { it.id != keeper.id }.forEach { dup ->
+            next = next.copy(
+                folders = next.folders.filterNot { it.id == dup.id },
+                assignments = next.assignments.mapValues { (_, folderId) ->
+                    if (folderId == dup.id) keeper.id else folderId
+                },
+                pinnedFolderIds = buildSet {
+                    addAll(next.pinnedFolderIds - dup.id)
+                    if (dup.id in next.pinnedFolderIds) add(keeper.id)
+                },
+            )
+        }
+    }
+    return pruneEmptyLegacyAutoBackup(next)
 }
 
 /**
@@ -458,8 +518,10 @@ object FolderStateCodec {
             }
         }
         val validIds = folders.map { it.id }.toSet()
-        return FolderState(folders, assignments.filterValues { it in validIds }, starred,
-            pinned.filterTo(mutableSetOf()) { it in validIds })
+        return mergeDuplicateAutoBackupFolders(
+            FolderState(folders, assignments.filterValues { it in validIds }, starred,
+                pinned.filterTo(mutableSetOf()) { it in validIds }),
+        )
     }
 }
 

@@ -376,6 +376,37 @@ class DriveLogicTest {
         assertEquals(false, stop.stopRequested)
     }
 
+    @Test fun fileNameForUiKeepsExtensionTogether() {
+        val shown = fileNameForUi("holiday-clip.mp4")
+        assertTrue(shown.contains("\u2060.\u2060mp4"))
+        assertEquals("holiday-clip.mp4", shown.replace("\u2060", ""))
+        assertEquals("README", fileNameForUi("README"))
+        assertEquals("archive.tar.gz", fileNameForUi("archive.tar.gz").replace("\u2060", ""))
+    }
+
+    @Test fun mergeDuplicateAutoBackupFoldersKeepsFiles() {
+        val files = listOf(file(1, "a.jpg"), file(2, "b.jpg"), file(3, "c.jpg"))
+        var state = FolderState()
+            .createFolder("Auto Backup", 1L, id = "empty")
+            .createFolder("Auto Backup – Gallery Photos", 2L, id = "photos")
+            .moveFile(1, "photos")
+            .moveFile(2, "photos")
+        // Codec/load path can still surface two folders that normalize equal.
+        state = state.copy(
+            folders = state.folders + DriveFolder(
+                "photos-dup", "Auto Backup - Gallery Photos", 3L,
+            ),
+            assignments = state.assignments + (3L to "photos-dup"),
+        )
+        val merged = mergeDuplicateAutoBackupFolders(state)
+        assertEquals(1, merged.folders.size)
+        assertEquals("Auto Backup – Gallery Photos", merged.folders.single().name)
+        assertEquals(3, merged.countIn(files, merged.folders.single().id))
+        assertEquals(merged.folders.single().id, merged.assignments[3])
+        // Cloud file identities are unchanged; only local folder metadata moved.
+        assertEquals(listOf(1L, 2L, 3L), files.map { it.messageId })
+    }
+
     @Test fun emptyLegacyAutoBackupFolderIsPrunedWhenSourceFoldersExist() {
         var state = FolderState()
             .createFolder("Auto Backup", 1L, id = "legacy")

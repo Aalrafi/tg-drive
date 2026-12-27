@@ -8,4 +8,4 @@ package com.rafi.teledrivenext
 internal const val DRIVE_LIST_BOTTOM_PADDING_DP = 128
 
 /** Compact file-row thumbnail; stays dp so large fonts do not stretch it. */
-internal const val DRIVE_FILE_THUMB_DP = 46
+internal const val DRIVE_FILE_THUMB_DP = 56

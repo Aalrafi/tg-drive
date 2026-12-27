@@ -28,6 +28,11 @@ Keep Home / Cloud drive / Media / Menu. Compact file rows at large font,
 no mid-extension wraps, tab switches replace the previous screen, upload
 banner stays in flow, lists pad above the + FAB, empty leftover
 “Auto Backup” folder is dropped when per-source backup folders exist.
+- Platform sans (Roboto) with Material 3 sizes/weights. No bundled font.
+- File rows: 56dp thumbnail left, name 1–2 lines ellipsized with the
+  extension kept together, size/date/On phone on one meta line.
+- One outlined 24dp icon set, same stroke weight, no mixed filled glyphs.
+- Settings, Transfers, Downloads, and Auto backup each have one Menu entry.
 
 ## Data safety
 UI update plus restore-on-login. Existing channel files are listed, never
