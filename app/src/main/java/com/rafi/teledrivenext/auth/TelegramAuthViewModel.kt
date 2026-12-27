@@ -19,6 +19,7 @@ import com.rafi.teledrivenext.drive.ChannelStore
 import com.rafi.teledrivenext.drive.StorageChannel
 import com.rafi.teledrivenext.drive.UploadEncryptionDecision
 import com.rafi.teledrivenext.drive.channelTitleFor
+import com.rafi.teledrivenext.drive.pruneEmptyLegacyAutoBackup
 import com.rafi.teledrivenext.drive.restoreFoldersFromCaptions
 import com.rafi.teledrivenext.drive.uploadEncryptionDecision
 import com.rafi.teledrivenext.drive.BackupEngine
@@ -623,8 +624,9 @@ class TelegramAuthViewModel(application: Application) : AndroidViewModel(applica
             client.driveFiles.collect { files ->
                 if (files.isEmpty() || folderBinding == null) return@collect
                 val current = _folderState.value
-                val restored = restoreFoldersFromCaptions(
-                    current, files, System.currentTimeMillis())
+                val restored = pruneEmptyLegacyAutoBackup(
+                    restoreFoldersFromCaptions(
+                        current, files, System.currentTimeMillis()))
                 if (restored != current) updateFolderState { restored }
             }
         }
@@ -1082,8 +1084,9 @@ _localMessage.value = "Now in ${channel.displayName}."
         if (folderBinding == accountId to chatId) return
         folderBinding = accountId to chatId
         val loaded = folderStore.load(accountId, chatId)
-        val restored = restoreFoldersFromCaptions(
-            loaded, client.driveFiles.value, System.currentTimeMillis())
+        val restored = pruneEmptyLegacyAutoBackup(
+            restoreFoldersFromCaptions(
+                loaded, client.driveFiles.value, System.currentTimeMillis()))
         _folderState.value = restored
         if (restored != loaded) folderStore.save(accountId, chatId, restored)
     }
@@ -1309,7 +1312,10 @@ _localMessage.value = "Now in ${channel.displayName}."
                 // Reload folders: backup may have created "Auto Backup"
                 // in its target channel (which may not be the active one).
                 folderBinding?.let { (accountId, chatId) ->
-                    _folderState.value = folderStore.load(accountId, chatId)
+                    val loaded = folderStore.load(accountId, chatId)
+                    val pruned = pruneEmptyLegacyAutoBackup(loaded)
+                    _folderState.value = pruned
+                    if (pruned != loaded) folderStore.save(accountId, chatId, pruned)
                 }
                 client.refreshDriveFiles()
                 refreshChannelStats()

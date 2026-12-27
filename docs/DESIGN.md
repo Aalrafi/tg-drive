@@ -18,6 +18,16 @@ placeholder destinations, colour only where it means something.
 - Home: MEGA chips + Drive recent strip from real channel dates.
 - Radius: cards 20dp, storage 24dp, search/nav 28dp, chips full.
 - English only. Circular logo unchanged. Theme Light / Dark / System.
+- Type: Material 3 roles on the platform sans (Roboto). No downloadable
+  fonts — the app must work offline, and a bundled family adds size and
+  license work. File names ellipsize on one line; rows stay thumbnail
+  left, name + size/date right, “On phone” inline.
+
+## Step 2 polish (phone-test 1.1.0)
+Keep Home / Cloud drive / Media / Menu. Compact file rows at large font,
+no mid-extension wraps, tab switches replace the previous screen, upload
+banner stays in flow, lists pad above the + FAB, empty leftover
+“Auto Backup” folder is dropped when per-source backup folders exist.
 
 ## Data safety
 UI update plus restore-on-login. Existing channel files are listed, never
