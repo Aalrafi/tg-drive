@@ -1,22 +1,27 @@
-# TG Drive Design System (1.1.0, 2026-12-27)
+# TG Drive Design System (Step 3 Phase 1, 2026-12-27)
 
-Direction: MEGA structure mixed with Google Drive layout ideas. No copied
-code, assets, or branding. Anti-slop rules stay: no decorative wash, no
-placeholder destinations, colour only where it means something.
+Direction: deep-black dark surfaces, lavender accent, rounded cards,
+subtle borders. MEGA/Drive structure stays. No copied code, assets, or
+branding. Anti-slop rules stay: no decorative wash, no placeholder
+destinations, colour only where it means something.
 
 ## Tokens
-- Light canvas `#F6F7F9`, white cards, hairline `#E4E7EC`, ink `#111318`,
-  secondary `#5F6775`, chip `#EEF1F5`.
-- Dark canvas `#0C0D12`, cards `#14161D`–`#1A1C24`, text `#F4F5F8`,
-  secondary `#A8ADB8`, chip white 8%.
-- Accent = user-chosen app colour (default `#7C5CFF`) for selection,
-  primary actions, and the selected tab — never a full-screen wash.
-- Home storage card stays dark in both themes; real totals only.
-- Bottom bar: Drive-like light/dark surface, MEGA four tabs
-  (Home / Cloud / Media / Menu), accent selected pill, 48dp targets.
-- Search: Drive-like rounded pill on Home and Cloud.
-- Home: MEGA chips + Drive recent strip from real channel dates.
+- Dark canvas `#0B0A10`, surface `#15131D`, elevated `#1D1A27`, accent
+  `#A98BFF`, secondary accent `#8461E8`, text `#F5F2FA`, secondary
+  `#AAA4B5`.
+- Light canvas `#F6F4FB`, surface `#FFFFFF`, elevated `#F0ECF8`, accent
+  `#8057DD`, text `#17131F`, secondary `#777080`.
+- Accent = user-chosen app colour. Default lavender follows the theme
+  (`#A98BFF` dark, `#8057DD` light) for selection, primary actions, and
+  the selected tab — never a full-screen wash.
+- Home storage card uses the elevated surface in both themes; real
+  totals only, no invented quota.
+- Bottom bar: floating pill, current tabs Home / Cloud drive / Media /
+  Menu, accent selected pill, 48dp targets.
+- Search: rounded pill on Home and Cloud.
+- Home: segmented pill shortcuts + recent strip from real channel dates.
 - Radius: cards 20dp, storage 24dp, search/nav 28dp, chips full.
+- Motion: 150–250ms colour/press transitions; list appear stays instant.
 - English only. Circular logo unchanged. Theme Light / Dark / System.
 - Type: Material 3 roles on the platform sans (Roboto). No downloadable
   fonts — the app must work offline, and a bundled family adds size and

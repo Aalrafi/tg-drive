@@ -85,6 +85,7 @@ import com.rafi.teledrivenext.security.AppLockStore
 import com.rafi.teledrivenext.security.shouldLock
 import com.rafi.teledrivenext.auth.DriveLanguage
 import com.rafi.teledrivenext.auth.DriveTextSize
+import com.rafi.teledrivenext.drive.resolvedAccentArgb
 import com.rafi.teledrivenext.drive.useDarkOnAccent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -102,11 +103,11 @@ import java.util.Locale
 internal val MidnightNavy = Color(0xFF0B1733)
 internal val PrimaryBlue = Color(0xFF2563EB)
 internal val AccentCyan = Color(0xFF0891B2)
-internal val AccentPurple = Color(0xFF7C5CFF)
+internal val AccentPurple = Color(0xFFA98BFF)
 internal val SuccessGreen = Color(0xFF0E9F6E)
 
 /** User-chosen accent colour (Settings > Appearance), app-wide. */
-internal val LocalAccent = compositionLocalOf { PrimaryBlue }
+internal val LocalAccent = compositionLocalOf { AccentPurple }
 
 /** Resolved light/dark for the whole app (1.0.0 theme mode). */
 internal val LocalAppDark = compositionLocalOf { false }
@@ -128,33 +129,32 @@ internal val ErrorRed = Color(0xFFE5484D)
 private val TeleDriveTypography = tgDriveTypography(1.0f)
 
 private val TeleDriveDarkScheme = darkColorScheme(
-    primary = PrimaryBlue,
-    secondary = AccentCyan,
+    primary = Color(DesignTokens.DarkAccent),
+    secondary = Color(DesignTokens.DarkAccentSecondary),
     tertiary = AccentPurple,
-    background = Color(0xFF0B0B10),
-    surface = Color(0xFF17171F),
-    surfaceVariant = Color(0xFF1F1F28),
+    background = Color(DesignTokens.DarkBg),
+    surface = Color(DesignTokens.DarkSurface),
+    surfaceVariant = Color(DesignTokens.DarkElevated),
     onPrimary = Color.White,
-    onBackground = Color(0xFFF5F5F7),
-    onSurface = Color(0xFFF5F5F7),
-    onSurfaceVariant = Color(0xFFA7A7B3),
-    outline = Color(0xFF2A2A35),
+    onBackground = Color(DesignTokens.DarkText),
+    onSurface = Color(DesignTokens.DarkText),
+    onSurfaceVariant = Color(DesignTokens.DarkTextSecondary),
+    outline = Color(DesignTokens.DarkBorder),
     error = ErrorRed,
 )
 
-// 1.0.0 clean silver: near-white canvas, white cards, ink text, one accent.
 private val TeleDriveLightScheme = lightColorScheme(
-    primary = PrimaryBlue,
-    secondary = AccentCyan,
+    primary = Color(DesignTokens.LightAccent),
+    secondary = Color(DesignTokens.LightAccent),
     tertiary = AccentPurple,
-    background = Color(0xFFF4F4F6),
-    surface = Color.White,
-    surfaceVariant = Color(0xFFEEF0F3),
+    background = Color(DesignTokens.LightBg),
+    surface = Color(DesignTokens.LightSurface),
+    surfaceVariant = Color(DesignTokens.LightElevated),
     onPrimary = Color.White,
-    onBackground = Color(0xFF111318),
-    onSurface = Color(0xFF111318),
-    onSurfaceVariant = Color(0xFF646B7A),
-    outline = Color(0xFFE3E5EA),
+    onBackground = Color(DesignTokens.LightText),
+    onSurface = Color(DesignTokens.LightText),
+    onSurfaceVariant = Color(DesignTokens.LightTextSecondary),
+    outline = Color(DesignTokens.LightBorder),
     error = ErrorRed,
 )
 
@@ -183,7 +183,13 @@ private fun TeleDriveNextApp(viewModel: TelegramAuthViewModel = viewModel()) {
     val error by viewModel.lastError.collectAsState()
     val textSize by viewModel.textSize.collectAsState()
     val appearance by viewModel.appearance.collectAsState()
-    val accent = Color(appearance.accentArgb)
+    val darkTheme = when (appearance.themeMode) {
+        AppThemeMode.Light -> false
+        AppThemeMode.Dark -> true
+        AppThemeMode.System -> isSystemInDarkTheme()
+    }
+    val resolvedAccent = resolvedAccentArgb(appearance.accentArgb, darkTheme)
+    val accent = Color(resolvedAccent)
     val context = LocalContext.current
     val appLockStore = remember { AppLockStore(context) }
     var appLockSettings by remember { mutableStateOf(appLockStore.settings()) }
@@ -233,15 +239,10 @@ private fun TeleDriveNextApp(viewModel: TelegramAuthViewModel = viewModel()) {
     val typography = remember(textSize) {
         tgDriveTypography(textSize.scale)
     }
-    val darkTheme = when (appearance.themeMode) {
-        AppThemeMode.Light -> false
-        AppThemeMode.Dark -> true
-        AppThemeMode.System -> isSystemInDarkTheme()
-    }
     MaterialTheme(
         colorScheme = (if (darkTheme) TeleDriveDarkScheme else TeleDriveLightScheme).copy(
             primary = accent,
-            onPrimary = if (useDarkOnAccent(appearance.accentArgb)) Color.Black else Color.White,
+            onPrimary = if (useDarkOnAccent(resolvedAccent)) Color.Black else Color.White,
         ),
         typography = typography,
     ) {
@@ -335,7 +336,7 @@ private fun TeleDriveNextApp(viewModel: TelegramAuthViewModel = viewModel()) {
 @Composable
 private fun SplashScreen() {
     Box(
-        Modifier.fillMaxSize().background(Color(0xFF0C0D12)),
+        Modifier.fillMaxSize().background(Color(DesignTokens.DarkBg)),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
