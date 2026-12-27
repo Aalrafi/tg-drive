@@ -21,3 +21,26 @@
 - TdApi.java: 068402684348e952bb1a36caa7e843e218406741235a4d0542db4701dd3bef86
 
 64-bit libraries were verified with 16 KB ELF LOAD alignment (0x4000).
+
+## Native libraries are not in git
+
+Each `libtdjni.so` is about 30 MB, which is over the web upload limit, so the
+binaries are not committed. Rebuild them with the pinned versions above:
+
+```
+./scripts/build-tdlib-android.sh
+```
+
+That script writes:
+
+- `core/telegram/src/main/jniLibs/arm64-v8a/libtdjni.so`
+- `core/telegram/src/main/jniLibs/armeabi-v7a/libtdjni.so`
+- `core/telegram/src/main/jniLibs/x86_64/libtdjni.so`
+
+GitHub Actions workflow `.github/workflows/tdlib-android.yml` builds the same
+libraries and uploads them as the `tdlib-1.8.72-android` artifact. After a
+rebuild, compare SHA-256 values with the list above. A rebuild from this
+script can differ from those original hashes because of host toolchain and
+strip differences; the original hashes remain the reference for the 1.0.8
+binaries. A later GitHub Release asset is the intended long-term download
+path if CI artifacts expire.

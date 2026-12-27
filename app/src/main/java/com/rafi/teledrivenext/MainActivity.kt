@@ -703,7 +703,7 @@ private fun PhoneEntry(
                 onClick = { qrSelected = false },
             )
             SegmentButton(
-                text = "QR Code",
+                text = "Other device",
                 selected = qrSelected,
                 modifier = Modifier.weight(1f),
                 onClick = { qrSelected = true },
@@ -713,13 +713,13 @@ private fun PhoneEntry(
     }
 
     if (qrSelected && onQr != null) {
-        SectionTitle("Sign in with QR")
+        SectionTitle("Confirm on another device")
         BodyText(
             "Telegram creates a confirmation link for a device that is already signed in. " +
-                "This screen does not show a QR image. Generate the link, then open or copy it.",
+                "Generate the link, then open or copy it.",
         )
         Spacer(modifier = Modifier.height(20.dp))
-        PrimaryActionButton(text = "Generate QR confirmation", onClick = onQr)
+        PrimaryActionButton(text = "Generate confirmation link", onClick = onQr)
         Spacer(modifier = Modifier.height(8.dp))
         TextButton(onClick = { qrSelected = false }, modifier = Modifier.fillMaxWidth()) {
             Text("Use phone number instead")
@@ -961,7 +961,7 @@ private fun OtherDeviceEntry(link: String, onChangePhone: () -> Unit) {
     SectionTitle("Confirm on another device")
     BodyText(
         "Telegram provided a confirmation link. Open it with an already signed-in Telegram app, " +
-            "or copy it to another device. This screen does not show a QR image.",
+            "or copy it to another device.",
     )
     Spacer(modifier = Modifier.height(16.dp))
     Card(

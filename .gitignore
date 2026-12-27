@@ -23,6 +23,11 @@ telegram.properties
 tdlib-session/
 *.session
 
+# TDLib native libraries are ~30 MB each and are not committed.
+# Build with scripts/build-tdlib-android.sh or download the CI artifact.
+core/telegram/src/main/jniLibs/**/*.so
+.tdlib-build/
+
 # OS / editor
 .DS_Store
 Thumbs.db

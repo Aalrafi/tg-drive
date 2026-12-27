@@ -329,8 +329,7 @@ private data class DriveStrings(
     val autoBackup: String, val sortBy: String, val tools: String,
 )
 
-private fun driveStrings(language: DriveLanguage): DriveStrings = when (language) {
-    DriveLanguage.English -> DriveStrings(
+private fun driveStrings(): DriveStrings = DriveStrings(
         myDrive = "Cloud drive", home = "Home", files = "Cloud drive", transfers = "Transfers",
         shared = "Shared", settings = "Settings", searchHint = "Search in TG Drive",
         newItem = "New", uploadFile = "Upload file", uploadMedia = "Upload photo / video",
@@ -353,30 +352,6 @@ private fun driveStrings(language: DriveLanguage): DriveStrings = when (language
         account = "Account", storage = "Storage", about = "About", autoBackup = "Auto backup",
         sortBy = "Sort by", tools = "Menu",
     )
-    DriveLanguage.Bangla -> DriveStrings(
-        myDrive = "আমার ড্রাইভ", home = "হোম", files = "ফাইল", transfers = "ট্রান্সফার",
-        shared = "শেয়ার্ড", settings = "সেটিংস", searchHint = "TG Drive-এ খুঁজুন",
-        newItem = "নতুন", uploadFile = "ফাইল আপলোড", uploadMedia = "ছবি / ভিডিও আপলোড",
-        newFolder = "নতুন ফোল্ডার", signOut = "সাইন আউট", textSize = "লেখার আকার",
-        language = "ভাষা", refresh = "রিফ্রেশ", setupTitle = "প্রাইভেট স্টোরেজ সেটআপ",
-        searching = "আপনার প্রাইভেট স্টোরেজ চ্যানেল খোঁজা হচ্ছে…",
-        noneFound = "এই অ্যাকাউন্টে প্রাইভেট \"TeleDrive Next Storage\" চ্যানেল পাওয়া যায়নি।",
-        createChannel = "প্রাইভেট স্টোরেজ চ্যানেল তৈরি করুন", useChannel = "এই চ্যানেল ব্যবহার করুন",
-        emptyFiles = "এখনো কোনো ফাইল নেই। প্রথম ফাইল আপলোড করতে + নতুন চাপুন।",
-        delete = "মুছুন", cancel = "বাতিল", storageReady = "প্রাইভেট স্টোরেজ সংযুক্ত",
-        loadingFiles = "ফাইল লোড হচ্ছে…", retry = "আবার খুঁজুন", recent = "সাম্প্রতিক ফাইল",
-        open = "খুলুন", download = "ডাউনলোড", share = "শেয়ার", moveTo = "ফোল্ডারে সরান",
-        rename = "নাম বদলান", folderName = "ফোল্ডারের নাম", create = "তৈরি করুন", save = "সেভ",
-        items = "আইটেম", noTransfers = "এখনো কোনো ট্রান্সফার নেই। আপলোড ও ডাউনলোড এখানে দেখা যাবে।",
-        transferHistory = "সাম্প্রতিক ট্রান্সফার", sharedTitle = "শেয়ারিং এখনো তৈরি হয়নি",
-        sharedBody = "ফাইল আপনার প্রাইভেট Telegram চ্যানেলে থাকে, যার কোনো পাবলিক লিংক নেই। " +
-            "আসল শেয়ারিংয়ের জন্য মেয়াদ ও বাতিল নিয়ন্ত্রণসহ লিংক সিস্টেম দরকার, " +
-            "তাই TG Drive প্রাইভেট চ্যানেলের মেসেজকে শেয়ার লিংক বলে চালায় না। " +
-            "তবে ফাইলের Share দিয়ে ডাউনলোড করা কপি অন্য অ্যাপে পাঠাতে পারবেন।",
-        account = "অ্যাকাউন্ট", storage = "স্টোরেজ", about = "সম্পর্কে", autoBackup = "অটো ব্যাকআপ",
-        sortBy = "সাজান", tools = "টুলস",
-    )
-}
 
 private fun kindIcon(kind: FileKind): Int = when (kind) {
     FileKind.Image -> R.drawable.ic_image
@@ -765,7 +740,7 @@ internal fun DriveScreen(
     val rediscovery by viewModel.rediscovery.collectAsState()
     val channelRegistry by viewModel.channelRegistry.collectAsState()
     val activeChannel = channelRegistry.active()
-    val strings = remember { driveStrings(DriveLanguage.English) } // English only
+    val strings = remember { driveStrings() }
     val context = LocalContext.current
 
     var tab by remember {
@@ -1237,7 +1212,6 @@ internal fun DriveScreen(
                     )
                     showBackup -> BackupScreen(
                         strings = strings,
-                        bangla = false,
                         settings = backupSettings,
                         running = backupRunning,
                         progress = backupProgress,
@@ -2000,8 +1974,8 @@ internal fun DriveScreen(
             text = {
                 Text(
                     "Caution: this adds one private channel named " +
-                        "\"TeleDrive Next Storage\" to your Telegram account. " +
-                        "Existing channels named \"TG Drive Storage\" are found on login and are not renamed. " +
+                        "\"TG Drive Storage\" to your Telegram account. " +
+                        "Existing channels named \"TeleDrive Next Storage\" are found on login and are not renamed. " +
                         "It has no public link, nobody is added, and no message is sent " +
                         "to anyone. Your uploaded files will be stored in this channel. " +
                         "You can delete the channel later in Telegram, but deleting it " +
@@ -4970,7 +4944,6 @@ private fun SettingsTitle(text: String) {
 @Composable
 private fun BackupScreen(
     strings: DriveStrings,
-    bangla: Boolean,
     settings: com.rafi.teledrivenext.drive.BackupSettings,
     running: Boolean, progress: String?,
     counts: com.rafi.teledrivenext.drive.BackupSourceCounts?,
@@ -4990,7 +4963,6 @@ private fun BackupScreen(
     stopping: Boolean = false, onStop: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    fun t(en: String, bn: String) = if (bangla) bn else en
     fun granted(kind: PhoneMediaKind): Boolean =
         phoneMediaAccessGranted(kind, Build.VERSION.SDK_INT) { permission ->
             ContextCompat.checkSelfPermission(context, permission) ==
@@ -5007,12 +4979,10 @@ private fun BackupScreen(
         if (!running) onRefreshCounts()
     }
     fun foundText(found: Int?, bytes: Long = 0L): String = when {
-        counting && counts == null -> t("Counting…", "গোনা হচ্ছে…")
-        found == null -> t("Permission needed to count", "গুনতে permission দরকার")
-        bytes > 0L -> t(
-            "$found found · ${formatFileSize(bytes)}",
-            "${found}টি · ${formatFileSize(bytes)}")
-        else -> t("$found found", "${found}টি পাওয়া গেছে")
+        counting && counts == null -> "Counting…"
+        found == null -> "Permission needed to count"
+        bytes > 0L -> "$found found · ${formatFileSize(bytes)}"
+        else -> "$found found"
     }
     // LazyColumn, not fillMaxSize+verticalScroll: Backup is composed inside
     // the Drive content Column, and scrollable-in-column measurement is the
@@ -5034,15 +5004,10 @@ private fun BackupScreen(
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    t(
-                        "Back up whole gallery photos/videos and/or chosen folders " +
-                            "into its own \"Auto Backup – <source>\" folder (shown under " +
-                            "each source) in your private channel, " +
-                            "original quality. Unchanged files are skipped.",
-                        "পুরো গ্যালারির ছবি/ভিডিও আর/অথবা বেছে নেওয়া ফোল্ডার " +
-                            "আপনার প্রাইভেট চ্যানেলের \"Auto Backup\" ফোল্ডারে " +
-                            "original quality-তে ব্যাকআপ হবে। বদলায়নি এমন ফাইল বাদ যাবে।",
-                    ),
+                    "Back up whole gallery photos/videos and/or chosen folders " +
+                        "into its own \"Auto Backup – <source>\" folder (shown under " +
+                        "each source) in your private channel, " +
+                        "original quality. Unchanged files are skipped.",
                     color = driveColors().subText,
                 )
                 Spacer(Modifier.height(8.dp))
@@ -5056,31 +5021,27 @@ private fun BackupScreen(
                 }
                 Text(
                     when {
-                        running -> t(
+                        running ->
                             "Backup running" +
                                 (counts?.pending?.let { " · $it pending" } ?: "") +
-                                (progress?.let { "\n$it" } ?: ""),
-                            "ব্যাকআপ চলছে")
-                        counting && counts == null -> t("Counting files…", "ফাইল গোনা হচ্ছে…")
-                        counts == null -> t("Counts not loaded yet.", "সংখ্যা এখনো লোড হয়নি।")
-                        else -> t(
+                                (progress?.let { "\n$it" } ?: "")
+                        counting && counts == null -> "Counting files…"
+                        counts == null -> "Counts not loaded yet."
+                        else ->
                             "${counts.totalFound} files found" +
-                                (counts.pending?.let { " · $it not backed up yet" } ?: ""),
-                            "${counts.totalFound}টি ফাইল পাওয়া গেছে" +
-                                (counts.pending?.let { " · ${it}টি এখনো ব্যাকআপ হয়নি" } ?: ""),
-                        )
+                                (counts.pending?.let { " · $it not backed up yet" } ?: "")
                     },
                     color = AccentCyan, fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
                     if (settings.lastRunMillis > 0L)
-                        t("Last backup: ", "শেষ ব্যাকআপ: ") +
+                        "Last backup: " +
                             formatWith(driveDateFormat, settings.lastRunMillis) +
                             (counts?.pending?.let {
-                                t(" · $it pending", " · ${it}টি বাকি")
+                                " · $it pending"
                             } ?: "")
-                    else t("Backup has not run yet.", "ব্যাকআপ এখনো চলেনি।"),
+                    else "Backup has not run yet.",
                     color = driveColors().subText,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -5090,112 +5051,88 @@ private fun BackupScreen(
         item(key = "backup-sources") {
         GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp)) {
-                SettingsTitle(t("Backup sources", "ব্যাকআপের উৎস"))
+                SettingsTitle("Backup sources")
                 ToggleRow(
-                    t("Gallery photos", "গ্যালারির ছবি"),
-                    t("All photos on this phone · ", "ফোনের সব ছবি · ") +
+                    "Gallery photos",
+                    "All photos on this phone · " +
                         foundText(counts?.galleryPhotosFound, counts?.galleryPhotosBytes ?: 0L) +
                         "\n→ " + backupDestinationFolderName("Gallery Photos"),
                     settings.galleryPhotos, onGalleryPhotos,
                 )
                 if (settings.galleryPhotos && !photosGranted) {
                     Text(
-                        t(
-                            "Photos permission is needed, otherwise gallery photos " +
-                                "cannot be read. Nothing is uploaded without backup running.",
-                            "ছবির permission দরকার, না হলে গ্যালারির ছবি পড়া যাবে না। " +
-                                "ব্যাকআপ না চললে কিছুই আপলোড হবে না।",
-                        ),
+                        "Photos permission is needed, otherwise gallery photos " +
+                            "cannot be read. Nothing is uploaded without backup running.",
                         color = driveColors().subText,
                         style = MaterialTheme.typography.bodySmall,
                     )
                     TextButton(onClick = {
                         onRequestPermission(phoneMediaPermission(
                             PhoneMediaKind.Photos, Build.VERSION.SDK_INT))
-                    }) { Text(t("Allow photos", "ছবির অনুমতি দিন")) }
+                    }) { Text("Allow photos") }
                 }
                 if (settings.galleryPhotos &&
                     ContextCompat.checkSelfPermission(context,
                         "android.permission.ACCESS_MEDIA_LOCATION") !=
                         PackageManager.PERMISSION_GRANTED) {
                     Text(
-                        t(
-                            "Optional: allow photo location so backup can save " +
-                                "the place (e.g. Chattogram) and you can search " +
-                                "by place. It stays in your private channel " +
-                                "caption only. Backup works without it.",
-                            "ঐচ্ছিক: ছবির location অনুমতি দিলে ব্যাকআপে জায়গার নাম " +
-                                "(যেমন Chattogram) থাকবে, জায়গা দিয়ে search করা যাবে। " +
-                                "এটা শুধু আপনার প্রাইভেট চ্যানেলের caption-এ থাকবে। " +
-                                "না দিলেও ব্যাকআপ চলবে।",
-                        ),
+                        "Optional: allow photo location so backup can save " +
+                            "the place (e.g. Chattogram) and you can search " +
+                            "by place. It stays in your private channel " +
+                            "caption only. Backup works without it.",
                         color = driveColors().subText,
                         style = MaterialTheme.typography.bodySmall,
                     )
                     TextButton(onClick = {
                         onRequestPermission("android.permission.ACCESS_MEDIA_LOCATION")
-                    }) { Text(t("Allow photo location (optional)",
-                        "ছবির location অনুমতি (ঐচ্ছিক)")) }
+                    }) { Text("Allow photo location (optional)") }
                 }
                 ToggleRow(
-                    t("Gallery videos", "গ্যালারির ভিডিও"),
-                    t("All videos on this phone · ", "ফোনের সব ভিডিও · ") +
+                    "Gallery videos",
+                    "All videos on this phone · " +
                         foundText(counts?.galleryVideosFound, counts?.galleryVideosBytes ?: 0L) +
                         "\n→ " + backupDestinationFolderName("Gallery Videos"),
                     settings.galleryVideos, onGalleryVideos,
                 )
                 if (settings.galleryVideos && !videosGranted) {
                     Text(
-                        t(
-                            "Videos permission is needed, otherwise gallery videos " +
-                                "cannot be read. Nothing is uploaded without backup running.",
-                            "ভিডিওর permission দরকার, না হলে গ্যালারির ভিডিও পড়া যাবে না। " +
-                                "ব্যাকআপ না চললে কিছুই আপলোড হবে না।",
-                        ),
+                        "Videos permission is needed, otherwise gallery videos " +
+                            "cannot be read. Nothing is uploaded without backup running.",
                         color = driveColors().subText,
                         style = MaterialTheme.typography.bodySmall,
                     )
                     TextButton(onClick = {
                         onRequestPermission(phoneMediaPermission(
                             PhoneMediaKind.Videos, Build.VERSION.SDK_INT))
-                    }) { Text(t("Allow videos", "ভিডিওর অনুমতি দিন")) }
+                    }) { Text("Allow videos") }
                 }
                 ToggleRow(
-                    t("Screenshots", "স্ক্রিনশট"),
-                    t("Screenshots folder · ", "স্ক্রিনশট ফোল্ডার · ") +
+                    "Screenshots",
+                    "Screenshots folder · " +
                         foundText(counts?.screenshotsFound, counts?.screenshotsBytes ?: 0L) +
                         "\n→ " + backupDestinationFolderName("Screenshots"),
                     settings.screenshots, onScreenshots,
                 )
                 ToggleRow(
-                    t("Downloads", "ডাউনলোড"),
-                    t("Download folder files Android allows · ",
-                        "Android যতটা দেখতে দেয় · ") +
+                    "Downloads",
+                    "Download folder files Android allows · " +
                         foundText(counts?.downloadsFound, counts?.downloadsBytes ?: 0L) +
                         "\n→ " + backupDestinationFolderName("Downloads"),
                     settings.downloads, onDownloads,
                 )
                 ToggleRow(
-                    t("Documents", "ডকুমেন্ট"),
-                    t("PDF/Word/Excel/text Android allows · ",
-                        "Android যতটা দেখতে দেয় · ") +
+                    "Documents",
+                    "PDF/Word/Excel/text Android allows · " +
                         foundText(counts?.documentsFound, counts?.documentsBytes ?: 0L) +
                         "\n→ " + backupDestinationFolderName("Documents"),
                     settings.documents, onDocuments,
                 )
                 Text(
-                    t(
-                        "Android does not allow selecting the whole phone / root " +
-                            "folder (\"Can't use this folder\" — privacy protection). " +
-                            "That is normal, not a TG Drive fault. Use the categories " +
-                            "above like Google Drive/Files, and add specific folders " +
-                            "below for anything else.",
-                        "Android পুরো ফোন / root ফোল্ডার বেছে নিতে দেয় না " +
-                            "(\"Can't use this folder\" — privacy সুরক্ষা)। এটা স্বাভাবিক, " +
-                            "TG Drive-এর দোষ না। Google Drive/Files-এর মতো উপরের " +
-                            "category ব্যবহার করুন, বাকি কিছুর জন্য নিচে নির্দিষ্ট " +
-                            "ফোল্ডার যোগ করুন।",
-                    ),
+                    "Android does not allow selecting the whole phone / root " +
+                        "folder (\"Can't use this folder\" — privacy protection). " +
+                        "That is normal, not a TG Drive fault. Use the categories " +
+                        "above like Google Drive/Files, and add specific folders " +
+                        "below for anything else.",
                     color = driveColors().subText,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -5203,10 +5140,10 @@ private fun BackupScreen(
                     Modifier.padding(vertical = 14.dp),
                     color = driveColors().text.copy(alpha = 0.10f),
                 )
-                SettingsTitle(t("Custom folders (advanced)", "নিজের ফোল্ডার (advanced)"))
+                SettingsTitle("Custom folders (advanced)")
                 if (settings.allTrees().isEmpty()) {
                     Text(
-                        t("No folder chosen yet", "এখনো কোনো ফোল্ডার বেছে নেওয়া হয়নি"),
+                        "No folder chosen yet",
                         color = driveColors().subText,
                     )
                 }
@@ -5229,7 +5166,7 @@ private fun BackupScreen(
                                 style = MaterialTheme.typography.bodySmall)
                         }
                         TextButton(onClick = { onRemoveFolder(tree.uri) }) {
-                            Text(t("Remove", "বাদ দিন"))
+                            Text("Remove")
                         }
                     }
                 }
@@ -5238,25 +5175,21 @@ private fun BackupScreen(
                     Icon(painterResource(R.drawable.ic_folder), null,
                         modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(t("Add folder", "ফোল্ডার যোগ করুন"))
+                    Text("Add folder")
                 }
                 HorizontalDivider(
                     Modifier.padding(vertical = 14.dp),
                     color = driveColors().text.copy(alpha = 0.10f),
                 )
                 ToggleRow(
-                    t("Automatic backup", "অটোমেটিক ব্যাকআপ"),
-                    t(
-                        "Check every 6 hours in the background (only when signed in " +
-                            "and private storage is connected).",
-                        "প্রতি ৬ ঘণ্টায় background-এ check হবে (সাইন ইন ও প্রাইভেট " +
-                            "স্টোরেজ connected থাকলে)।",
-                    ),
+                    "Automatic backup",
+                    "Check every 6 hours in the background (only when signed in " +
+                        "and private storage is connected).",
                     settings.enabled, onEnabled,
                 )
                 ToggleRow(
-                    t("Wi-Fi only", "শুধু Wi-Fi"),
-                    t("Do not back up on mobile data.", "মোবাইল ডেটায় ব্যাকআপ হবে না।"),
+                    "Wi-Fi only",
+                    "Do not back up on mobile data.",
                     settings.wifiOnly, onWifiOnly,
                 )
             }
@@ -5276,11 +5209,11 @@ private fun BackupScreen(
                         CircularProgressIndicator(color = Color.White,
                             modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(10.dp))
-                        Text(progress ?: t("Backing up…", "ব্যাকআপ হচ্ছে…"),
+                        Text(progress ?: "Backing up…",
                             fontWeight = FontWeight.Bold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     } else {
-                        Text(t("Run backup now", "এখনই ব্যাকআপ করুন"),
+                        Text("Run backup now",
                             fontWeight = FontWeight.Bold)
                     }
                 }
@@ -5307,10 +5240,10 @@ private fun BackupScreen(
                 Text(
                     when {
                         settings.lastRunMillis > 0L ->
-                            t("Last run: ", "শেষ ব্যাকআপ: ") +
+                            "Last run: " +
                                 formatWith(driveDateFormat, settings.lastRunMillis) +
                                 (settings.lastResult?.let { "\n$it" } ?: "")
-                        else -> t("Backup has not run yet.", "ব্যাকআপ এখনো চলেনি।")
+                        else -> "Backup has not run yet."
                     },
                     color = driveColors().subText,
                     style = MaterialTheme.typography.bodyMedium,
