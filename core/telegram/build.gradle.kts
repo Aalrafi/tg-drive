@@ -30,7 +30,34 @@ android {
             useLegacyPackaging = false
         }
     }
+
+    sourceSets {
+        getByName("main") {
+            jniLibs.directories.add("src/main/jniLibs")
+        }
+    }
 }
+
+val tdlibAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+
+tasks.register("checkTdlibNativeLibs") {
+    group = "verification"
+    description = "Warn when TDLib libtdjni.so files are missing from jniLibs."
+    doLast {
+        val missing = tdlibAbis.filter { abi ->
+            !file("src/main/jniLibs/$abi/libtdjni.so").isFile
+        }
+        if (missing.isNotEmpty()) {
+            logger.warn(
+                "TDLib native libraries missing for ${missing.joinToString()}. " +
+                    "Run scripts/build-tdlib-android.sh or download the CI artifact. " +
+                    "See core/telegram/TDLIB_PROVENANCE.md.",
+            )
+        }
+    }
+}
+
+tasks.named("preBuild").configure { dependsOn("checkTdlibNativeLibs") }
 
 dependencies {
     api(libs.androidx.annotation)

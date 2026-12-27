@@ -686,7 +686,7 @@ class TelegramAuthClient(
     /** Caller (UI) must show the Caution confirmation before invoking this. */
     fun createStorageChannel() {
         _storageSetup.value = StorageSetupState.Creating
-        createPrivateChannel(STORAGE_CHANNEL_TITLE) { candidate, error ->
+        createPrivateChannel(STORAGE_CHANNEL_TITLE_ALIAS) { candidate, error ->
             if (candidate != null) {
                 _storageStatus.value = "Private storage channel created"
                 activateStorageChannel(candidate.chatId, candidate.title)

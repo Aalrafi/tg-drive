@@ -26,7 +26,20 @@ Never share your `api_hash`, OTP, or Telegram password with anyone.
 
 ## Build
 
-Requirements: JDK 17+, Android SDK 37, TDLib 1.8.72 native libraries for arm64-v8a (build from https://github.com/tdlib/td).
+Requirements: JDK 17+, Android SDK 37.1, NDK 28.2.13676358, CMake 3.31.6.
+
+1. Build or download TDLib 1.8.72 `libtdjni.so` for `arm64-v8a`, `armeabi-v7a`, and `x86_64`.
+   The native libraries are not committed. See `core/telegram/TDLIB_PROVENANCE.md`.
+
+   ```
+   ./scripts/build-tdlib-android.sh
+   ```
+
+2. Assemble a debug APK (no private keystore required):
+
+   ```
+   ./gradlew :app:assembleDebug
+   ```
 
 Release signing uses your own keystore via environment variables `TGDRIVE_KEYSTORE` and `TGDRIVE_KEY_PASSWORD`.
 

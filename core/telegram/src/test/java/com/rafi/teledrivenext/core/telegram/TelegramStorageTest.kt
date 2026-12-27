@@ -64,6 +64,8 @@ class TelegramStorageTest {
         assertTrue(isStorageChannelTitle("TeleDrive Next Storage - Movies"))
         assertFalse(isStorageChannelTitle("TG Drive Storage Private"))
         assertFalse(isStorageChannelTitle("My Private Channel"))
+        assertEquals("TG Drive Storage", STORAGE_CHANNEL_TITLE_ALIAS)
+        assertEquals("TeleDrive Next Storage", STORAGE_CHANNEL_TITLE)
     }
 
     @Test
