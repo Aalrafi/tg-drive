@@ -19,4 +19,11 @@ class AppTypographyTest {
         assertTrue(typography.allStyles().all { it.fontFamily == FontFamily.Default })
         assertEquals(17.5f, typography.bodyMedium.fontSize.value, 0.01f)
     }
+
+    @Test fun lineHeightStaysAboveFontSize() {
+        val typography = tgDriveTypography(1.0f)
+        typography.allStyles().forEach { style ->
+            assertTrue(style.lineHeight.value >= style.fontSize.value)
+        }
+    }
 }

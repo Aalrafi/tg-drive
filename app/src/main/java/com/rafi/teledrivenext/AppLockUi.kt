@@ -312,12 +312,12 @@ internal fun AppLockScreen(
         ) {
             Spacer(Modifier.weight(1f))
             LockAvatar(profilePhotoPath = profilePhotoPath, dark = dark)
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(18.dp))
             Text(
                 "Welcome back",
                 color = fg,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
             )
             if (!accountName.isNullOrBlank()) {
@@ -340,19 +340,19 @@ internal fun AppLockScreen(
                         containerColor = if (dark) Color.White else Color(0xFF111318),
                         contentColor = if (dark) Color.Black else Color.White,
                     ),
-                    modifier = Modifier.width(220.dp).height(54.dp),
+                    modifier = Modifier.width(176.dp).height(48.dp),
                 ) {
                     Icon(
                         painterResource(R.drawable.ic_fingerprint),
                         contentDescription = null,
                         tint = if (dark) Color.Black else Color.White,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(18.dp),
                     )
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         "Unlock",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Medium,
                     )
                 }
                 if (error != null) {
@@ -423,7 +423,7 @@ internal fun AppLockScreen(
                                     painterResource(R.drawable.ic_fingerprint),
                                     contentDescription = "Unlock with fingerprint",
                                     tint = fg,
-                                    modifier = Modifier.size(30.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
                         }
@@ -439,7 +439,11 @@ internal fun AppLockScreen(
             if (!showPin) {
                 // Small, discreet PIN option at the bottom.
                 TextButton(onClick = { showPin = true }) {
-                    Text("Use PIN", color = muted)
+                    Text(
+                        "Use PIN",
+                        color = muted,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
                 }
                 Spacer(Modifier.height(6.dp))
             }
@@ -488,7 +492,7 @@ private fun LockAvatar(profilePhotoPath: String?, dark: Boolean) {
     }
     Box(
         Modifier
-            .size(96.dp)
+            .size(72.dp)
             .clip(CircleShape)
             .background(if (dark) Color.White.copy(alpha = 0.08f)
                 else Color.Black.copy(alpha = 0.05f))
@@ -505,7 +509,7 @@ private fun LockAvatar(profilePhotoPath: String?, dark: Boolean) {
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
-            TeleDriveLogo(size = 96.dp)
+            TeleDriveLogo(size = 72.dp)
         }
     }
 }

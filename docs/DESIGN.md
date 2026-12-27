@@ -19,6 +19,14 @@ placeholder destinations, colour only where it means something.
 - Radius: cards 20dp, storage 24dp, search/nav 28dp, chips full.
 - English only. Circular logo unchanged. Theme Light / Dark / System.
 
+## Step 2 polish (2026-12-27)
+- System font (FontFamily.Default) with Material 3 sizes/weights. No bundled
+  downloadable font: offline app, size and license stay simple.
+- File rows: 56dp thumbnail left, name 1–2 lines ellipsized with the
+  extension kept together, size/date/On phone on one meta line.
+- One outlined 24dp icon set, same stroke weight, no mixed filled glyphs.
+- Settings, Transfers, Downloads, and Auto backup each have one Menu entry.
+
 ## Data safety
 UI update plus restore-on-login. Existing channel files are listed, never
 re-uploaded, moved, or deleted. One matching storage channel binds
