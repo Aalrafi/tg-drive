@@ -19,6 +19,7 @@ import com.rafi.teledrivenext.drive.ChannelStore
 import com.rafi.teledrivenext.drive.StorageChannel
 import com.rafi.teledrivenext.drive.UploadEncryptionDecision
 import com.rafi.teledrivenext.drive.channelTitleFor
+import com.rafi.teledrivenext.drive.restoreFoldersFromCaptions
 import com.rafi.teledrivenext.drive.uploadEncryptionDecision
 import com.rafi.teledrivenext.drive.BackupEngine
 import com.rafi.teledrivenext.drive.BackupScheduler
@@ -453,7 +454,10 @@ class TelegramAuthViewModel(application: Application) : AndroidViewModel(applica
                 }
                 refreshEncryptionState()
                 _localMessage.value = null
-                DownloadedDriveFile(file.fileId, meta.name, meta.mimeType, target.absolutePath)
+                DownloadedDriveFile(
+                    file.fileId, meta.name, meta.mimeType, target.absolutePath,
+                    file.messageId, file.chatId,
+                )
             } catch (e: Exception) {
                 _localMessage.value =
                     "Could not decrypt this file: ${e.message ?: "wrong key or damaged file."} " +
@@ -611,6 +615,17 @@ class TelegramAuthViewModel(application: Application) : AndroidViewModel(applica
                         System.currentTimeMillis()))
                     bindFolders(accountId, setup.chatId)
                 }
+            }
+        }
+        // After a reinstall the channel listing is the history. Rebuild
+        // Auto Backup folders from captions only when this phone has none.
+        viewModelScope.launch {
+            client.driveFiles.collect { files ->
+                if (files.isEmpty() || folderBinding == null) return@collect
+                val current = _folderState.value
+                val restored = restoreFoldersFromCaptions(
+                    current, files, System.currentTimeMillis())
+                if (restored != current) updateFolderState { restored }
             }
         }
         // Assign freshly uploaded files to the folder they were uploaded into.
@@ -1066,7 +1081,11 @@ _localMessage.value = "Now in ${channel.displayName}."
     fun bindFolders(accountId: Long, chatId: Long) {
         if (folderBinding == accountId to chatId) return
         folderBinding = accountId to chatId
-        _folderState.value = folderStore.load(accountId, chatId)
+        val loaded = folderStore.load(accountId, chatId)
+        val restored = restoreFoldersFromCaptions(
+            loaded, client.driveFiles.value, System.currentTimeMillis())
+        _folderState.value = restored
+        if (restored != loaded) folderStore.save(accountId, chatId, restored)
     }
 
     private fun updateFolderState(transform: (FolderState) -> FolderState) {

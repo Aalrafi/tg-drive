@@ -9,3 +9,8 @@
 
 ## Done in 1.0.5 (2026-12-27, Rafi approved now)
 All above + MEGA look + security hardening + media-trigger backup + Pause/Cancel anytime. NOT phone-verified.
+
+## 1.1.0 (2026-12-27) — MEGA + Drive mix + restore on login
+See docs/UI_MEGA_DRIVE_MIX_2026-12-27.md. Existing users: same private
+channel discovery, files and caption history return, nothing deleted or
+re-uploaded.

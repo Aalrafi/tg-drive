@@ -335,7 +335,7 @@ private fun TeleDriveNextApp(viewModel: TelegramAuthViewModel = viewModel()) {
 @Composable
 private fun SplashScreen() {
     Box(
-        Modifier.fillMaxSize().background(MidnightNavy),
+        Modifier.fillMaxSize().background(Color(0xFF0C0D12)),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -366,7 +366,7 @@ private fun AuthScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(Color(0xFF071426), MidnightNavy, Color(0xFF030712)),
+                    colors = listOf(Color(0xFF12141B), Color(0xFF0C0D12), Color(0xFF090A0E)),
                 ),
             ),
     ) {
@@ -456,7 +456,7 @@ private fun AuthScreen(
                         shape = RoundedCornerShape(30.dp),
                     ),
                 shape = RoundedCornerShape(30.dp),
-                color = Color(0xFF0A172B).copy(alpha = 0.88f),
+                color = Color(0xFF16171F).copy(alpha = 0.94f),
                 shadowElevation = 18.dp,
             ) {
                 Column(modifier = Modifier.padding(horizontal = 22.dp, vertical = 24.dp)) {
