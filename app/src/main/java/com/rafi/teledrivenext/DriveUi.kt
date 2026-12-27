@@ -337,7 +337,7 @@ private fun driveStrings(language: DriveLanguage): DriveStrings = when (language
         newFolder = "New folder", signOut = "Sign out", textSize = "Text size",
         language = "Language", refresh = "Refresh", setupTitle = "Set up private storage",
         searching = "Looking for your private storage channel…",
-        noneFound = "No private \"TeleDrive Next Storage\" channel was found in this account.",
+        noneFound = "No private storage channel was found in this account. TG Drive looks for \"TeleDrive Next Storage\" and \"TG Drive Storage\".",
         createChannel = "Create private storage channel", useChannel = "Use this channel",
         emptyFiles = "No files yet. Tap + New to upload your first file.",
         delete = "Delete", cancel = "Cancel", storageReady = "Private storage connected",
@@ -1999,6 +1999,7 @@ internal fun DriveScreen(
                 Text(
                     "Caution: this adds one private channel named " +
                         "\"TeleDrive Next Storage\" to your Telegram account. " +
+                        "Existing channels named \"TG Drive Storage\" are found on login and are not renamed. " +
                         "It has no public link, nobody is added, and no message is sent " +
                         "to anyone. Your uploaded files will be stored in this channel. " +
                         "You can delete the channel later in Telegram, but deleting it " +
