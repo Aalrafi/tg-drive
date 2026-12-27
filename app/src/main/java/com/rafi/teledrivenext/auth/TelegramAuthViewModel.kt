@@ -1314,7 +1314,10 @@ _localMessage.value = "Now in ${channel.displayName}."
                 // Reload folders: backup may have created "Auto Backup"
                 // in its target channel (which may not be the active one).
                 folderBinding?.let { (accountId, chatId) ->
-                    _folderState.value = folderStore.load(accountId, chatId)
+                    val loaded = folderStore.load(accountId, chatId)
+                    val pruned = mergeDuplicateAutoBackupFolders(loaded)
+                    _folderState.value = pruned
+                    if (pruned != loaded) folderStore.save(accountId, chatId, pruned)
                 }
                 client.refreshDriveFiles()
                 refreshChannelStats()

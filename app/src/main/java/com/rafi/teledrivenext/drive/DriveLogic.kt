@@ -291,6 +291,30 @@ fun isAutoBackupFolderName(name: String): Boolean {
     return n == "auto backup" || n.startsWith("auto backup -") || n.startsWith("auto backup-")
 }
 
+/** Per-source backup folders created since 0.10.0. */
+fun isAutoBackupSourceFolderName(name: String): Boolean {
+    val clean = name.trim()
+    return clean.startsWith("Auto Backup –") ||
+        clean.startsWith("Auto Backup -") ||
+        clean.startsWith("Auto Backup —")
+}
+
+/**
+ * Older builds kept a single "Auto Backup" folder. After per-source folders
+ * exist, an empty leftover "Auto Backup" still shows as a second folder.
+ * Drop only that empty leftover. Files stay assigned; nothing is uploaded
+ * or deleted in the channel.
+ */
+fun pruneEmptyLegacyAutoBackup(state: FolderState): FolderState {
+    if (state.folders.none { isAutoBackupSourceFolderName(it.name) }) return state
+    val emptyLegacy = state.folders.filter { folder ->
+        folder.name.equals("Auto Backup", ignoreCase = true) &&
+            state.assignments.values.none { it == folder.id }
+    }
+    if (emptyLegacy.isEmpty()) return state
+    return emptyLegacy.fold(state) { next, folder -> next.deleteFolder(folder.id) }
+}
+
 /**
  * Local-only merge of duplicate Auto Backup folders (same normalized name).
  * File assignments move to the keeper folder. Cloud files are never deleted,
@@ -322,21 +346,31 @@ fun mergeDuplicateAutoBackupFolders(state: FolderState): FolderState {
             )
         }
     }
-    val hasSpecific = next.folders.any {
-        isAutoBackupFolderName(it.name) && normalizeFolderName(it.name) != "auto backup"
+    return pruneEmptyLegacyAutoBackup(next)
+}
+
+/**
+ * Keep the extension visible when a long file name must be shortened.
+ * Compose rows still ellipsize on screen; this is the same rule for tests
+ * and any non-Compose labels.
+ */
+fun ellipsizeFileName(name: String, maxChars: Int): String {
+    if (maxChars <= 0) return ""
+    if (name.length <= maxChars) return name
+    if (maxChars == 1) return "…"
+    val dot = name.lastIndexOf('.')
+    val extension = if (dot > 0 && dot < name.lastIndex && name.length - dot in 2..8) {
+        name.substring(dot)
+    } else {
+        ""
     }
-    if (hasSpecific) {
-        next.folders
-            .filter { normalizeFolderName(it.name) == "auto backup" }
-            .filter { folder -> next.assignments.values.none { it == folder.id } }
-            .forEach { empty ->
-                next = next.copy(
-                    folders = next.folders.filterNot { it.id == empty.id },
-                    pinnedFolderIds = next.pinnedFolderIds - empty.id,
-                )
-            }
+    val ellipsis = "…"
+    if (extension.isEmpty() || extension.length + ellipsis.length >= maxChars) {
+        return name.take(maxChars - ellipsis.length) + ellipsis
     }
-    return next
+    val baseBudget = maxChars - ellipsis.length - extension.length
+    if (baseBudget <= 0) return ellipsis + extension.takeLast(maxChars - ellipsis.length)
+    return name.take(baseBudget) + ellipsis + extension
 }
 
 // ---- Virtual folders (local metadata only in this slice) ----

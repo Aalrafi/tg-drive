@@ -105,6 +105,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
@@ -224,9 +225,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 private enum class DriveTab { Home, Files, Transfers, Tools }
-
-/** Extra list padding so the + FAB never covers the last file name. */
-private val DriveFabClearance = 128.dp
 
 /** Overlay file views (Recent / Starred / Media), real filtered lists. */
 private enum class DriveView { Main, Recent, Starred, Media }
@@ -1296,7 +1294,7 @@ internal fun DriveScreen(
                             SearchBar(query, strings.searchHint) { query = it }
                             Spacer(Modifier.height(12.dp))
                         }
-                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                        Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                         when (tab) {
                             DriveTab.Home -> HomeContent(
                                 strings = strings, files = files, loading = filesLoading,
@@ -1553,7 +1551,9 @@ internal fun DriveScreen(
             containerColor = Color.Transparent,
             topBar = {
                 TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = if (appDark) Color(0xFF101218) else Color(0xFFF8F9FB),
+                    ),
                     navigationIcon = {
                         if (showBackup || showStorage || showDownloads || showCleanup || showKillSwitch || galleryKind != null || view != DriveView.Main || currentFolderId != null) {
                             IconButton(onClick = {
@@ -1746,7 +1746,8 @@ internal fun DriveScreen(
         ) { padding ->
                     Box(
                         Modifier.fillMaxSize().padding(padding)
-                            .padding(horizontal = 16.dp),
+                            .padding(horizontal = 16.dp)
+                            .clipToBounds(),
                     ) {
                         DriveContent()
                         val selectedNow = files.filter {
@@ -2359,7 +2360,7 @@ private fun FileListView(
             grouped -> LazyColumn(
                 state = DriveListStates.media,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(top = 6.dp, bottom = DriveFabClearance),
+                contentPadding = PaddingValues(top = 6.dp, bottom = DRIVE_LIST_BOTTOM_PADDING_DP.dp),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
                 if (memories.isNotEmpty() && yearFilter == null &&
@@ -2402,7 +2403,7 @@ private fun FileListView(
                 state = if (title == "Starred") DriveListStates.starred
                     else DriveListStates.recent,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(top = 6.dp, bottom = DriveFabClearance),
+                contentPadding = PaddingValues(top = 6.dp, bottom = DRIVE_LIST_BOTTOM_PADDING_DP.dp),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
                 itemsIndexed(shown,
@@ -2453,12 +2454,13 @@ private fun TransferBanner(
     SideEffect { if (transfer != null) lastActive = transfer }
     AnimatedVisibility(
         visible = enabled && transfer != null,
-        enter = if (motionOn) expandVertically(tween(240)) +
-            fadeIn(tween(200)) + slideInVertically(tween(240)) { -it / 2 }
+        // In-flow expand only. A slide drew the banner over the screen
+        // below and left it covering titles after a tab switch.
+        enter = if (motionOn) expandVertically(tween(180)) + fadeIn(tween(160))
         else EnterTransition.None,
-        exit = if (motionOn) shrinkVertically(tween(220)) +
-            fadeOut(tween(180)) + slideOutVertically(tween(220)) { -it / 2 }
+        exit = if (motionOn) shrinkVertically(tween(160)) + fadeOut(tween(140))
         else ExitTransition.None,
+        modifier = Modifier.fillMaxWidth().clipToBounds(),
     ) {
     (transfer ?: lastActive)?.let { active ->
         // In-flow compact strip: takes layout space above the list and
@@ -3243,7 +3245,8 @@ private fun DriveFileRow(
                 onClick = { if (selectionMode) toggleSelect(file) else onOpen(file) },
                 onLongClick = { toggleSelect(file) },
             )
-            .padding(start = 4.dp, end = 0.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 4.dp, end = 0.dp, top = 8.dp, bottom = 8.dp)
+            .heightIn(min = 64.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (selected) {
@@ -3251,7 +3254,7 @@ private fun DriveFileRow(
                 tint = AccentCyan, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(8.dp))
         }
-        FileThumb(file, 56.dp)
+        FileThumb(file, DRIVE_FILE_THUMB_DP.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -3300,6 +3303,7 @@ private fun DriveFileRow(
                         style = MaterialTheme.typography.labelSmall,
                         color = SuccessGreen,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         softWrap = false,
                     )
                 }
@@ -3357,6 +3361,7 @@ private fun DriveFileGridCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = driveColors().subText,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
                 FileMenu(strings, file, onAction, onDelete, onMove, onRemoveDownload)
@@ -3382,8 +3387,9 @@ private fun FolderRow(
             else Color.White.copy(alpha = 0.10f)),
     ) {
         Row(
-            Modifier.clickable(onClick = onOpen)
-                .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+            Modifier.fillMaxWidth().clickable(onClick = onOpen)
+                .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp)
+                .heightIn(min = 64.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FolderTile(folder, 56.dp)
@@ -3465,8 +3471,7 @@ private fun FolderGridCard(
             1.dp, if (driveColors().light) Color(0xFFE4E7EC)
             else Color.White.copy(alpha = 0.10f)),
     ) {
-        Column(Modifier.clickable(onClick = onOpen).padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.clickable(onClick = onOpen).padding(12.dp)) {
             val cover = rememberCoverBitmap(folder)
             Box(
                 Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(14.dp))
@@ -3484,29 +3489,13 @@ private fun FolderGridCard(
                         ),
                     )
                 } else {
-                    FolderIcon(folder, 84.dp)
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.width(48.dp))
-                Column(Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(folder.name, style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold, color = driveColors().text,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    Text("$count ${strings.items} · ${formatFileSize(sizeBytes)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = driveColors().subText,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    FolderIcon(folder, 72.dp)
                 }
                 var expanded by remember { mutableStateOf(false) }
-                Box {
+                Box(Modifier.align(Alignment.TopEnd)) {
                     IconButton(onClick = { expanded = true }) {
                         Icon(painterResource(R.drawable.ic_more_vert), "Folder actions",
-                            tint = driveColors().subText)
+                            tint = if (cover != null) Color.White else driveColors().subText)
                     }
                     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                         DropdownMenuItem(text = { Text(strings.rename) },
@@ -3528,6 +3517,14 @@ private fun FolderGridCard(
                     }
                 }
             }
+            Spacer(Modifier.height(10.dp))
+            Text(folder.name, style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium, color = driveColors().text,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("$count ${strings.items} · ${formatFileSize(sizeBytes)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = driveColors().subText,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -3586,7 +3583,7 @@ private fun HomeContent(
     LazyColumn(
         state = DriveListStates.home,
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(top = 6.dp, bottom = DriveFabClearance),
+        contentPadding = PaddingValues(top = 6.dp, bottom = DRIVE_LIST_BOTTOM_PADDING_DP.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         if (!searching) {
@@ -4118,7 +4115,7 @@ private fun FilesContent(
                 columns = GridCells.Fixed(2),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(top = 6.dp, bottom = DriveFabClearance),
+                contentPadding = PaddingValues(top = 6.dp, bottom = DRIVE_LIST_BOTTOM_PADDING_DP.dp),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
                 gridItemsIndexed(folders,
@@ -4147,7 +4144,7 @@ private fun FilesContent(
             else -> LazyColumn(
                 state = DriveListStates.files,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(top = 6.dp, bottom = DriveFabClearance),
+                contentPadding = PaddingValues(top = 6.dp, bottom = DRIVE_LIST_BOTTOM_PADDING_DP.dp),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
                 itemsIndexed(folders,
@@ -4189,7 +4186,7 @@ private fun TransfersContent(
 ) {
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = PaddingValues(top = 6.dp, bottom = DriveFabClearance),
+        contentPadding = PaddingValues(top = 6.dp, bottom = DRIVE_LIST_BOTTOM_PADDING_DP.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         if (jobs.isNotEmpty()) {
@@ -4437,7 +4434,7 @@ private fun ToolsContent(
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(bottom = DriveFabClearance),
+            .padding(bottom = DRIVE_LIST_BOTTOM_PADDING_DP.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(strings.tools, style = MaterialTheme.typography.titleLarge,
@@ -6055,7 +6052,7 @@ private fun DownloadsContent(
     val totalBytes = downloads.sumOf { it.sizeBytes }
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = PaddingValues(top = 6.dp, bottom = DriveFabClearance),
+        contentPadding = PaddingValues(top = 6.dp, bottom = DRIVE_LIST_BOTTOM_PADDING_DP.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         item {
@@ -6107,14 +6104,15 @@ private fun DownloadsContent(
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(record.name, color = driveColors().text,
-                            fontWeight = FontWeight.SemiBold, maxLines = 2,
-                            overflow = TextOverflow.Ellipsis)
+                            fontWeight = FontWeight.SemiBold, maxLines = 1,
+                            overflow = TextOverflow.MiddleEllipsis, softWrap = false)
                         Text(
                             "${formatFileSize(record.sizeBytes)} · " +
                                 formatWith(driveDateFormat, record.downloadedAtMs) +
                                 " · ✓ On phone",
                             color = driveColors().subText,
-                            style = MaterialTheme.typography.bodySmall)
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                     TextButton(onClick = {
                         runCatching {
@@ -6188,7 +6186,7 @@ private fun CleanupContent(
     var deleteExtrasGroup by remember { mutableStateOf<List<DriveFile>?>(null) }
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = PaddingValues(top = 6.dp, bottom = DriveFabClearance),
+        contentPadding = PaddingValues(top = 6.dp, bottom = DRIVE_LIST_BOTTOM_PADDING_DP.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         item {
@@ -6206,8 +6204,8 @@ private fun CleanupContent(
                 Column(Modifier.padding(14.dp)) {
                     Text("${group.first().name} × ${group.size}",
                         color = driveColors().text,
-                        fontWeight = FontWeight.SemiBold, maxLines = 2,
-                        overflow = TextOverflow.Ellipsis)
+                        fontWeight = FontWeight.SemiBold, maxLines = 1,
+                        overflow = TextOverflow.MiddleEllipsis, softWrap = false)
                     Text(
                         "${formatFileSize(group.first().sizeBytes)} each · " +
                             "wasted ${formatFileSize(
@@ -6236,8 +6234,8 @@ private fun CleanupContent(
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(file.name, color = driveColors().text,
-                            fontWeight = FontWeight.SemiBold, maxLines = 2,
-                            overflow = TextOverflow.Ellipsis)
+                            fontWeight = FontWeight.SemiBold, maxLines = 1,
+                            overflow = TextOverflow.MiddleEllipsis, softWrap = false)
                         Text("${formatFileSize(file.sizeBytes)} · " +
                             formatDate(file.dateEpochSeconds),
                             color = driveColors().subText,
@@ -6298,7 +6296,7 @@ private fun KillSwitchContent(
         hasPin = settings.hasPin, authenticated = authenticated, typedText = typed)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(bottom = DriveFabClearance),
+            .padding(bottom = DRIVE_LIST_BOTTOM_PADDING_DP.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         GlassCard(Modifier.fillMaxWidth().border(

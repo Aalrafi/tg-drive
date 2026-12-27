@@ -7,19 +7,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * App typography: system default font family (offline, no bundled font).
- * Material 3 baseline sizes and weights, scaled by the in-app text-size
- * setting. System font scale still applies through sp. Every style carries
- * FontFamily.Default and MainActivity provides LocalTextStyle = bodyMedium.
- *
- * Roboto Flex is not bundled: this is an offline app, and a variable font
- * would add size plus license/fallback work without helping large-font
- * layout. Layouts must wrap/ellipsize instead of clipping.
+ * App typography: Material 3 roles on the platform sans (Roboto on
+ * Android). Downloadable / bundled fonts are skipped: this is an offline
+ * app, and a second family would add size plus license work. Font choice
+ * stays removed (0.8.1). Sizes scale with the text-size setting; line
+ * heights stay a little taller than the size so large system fonts do
+ * not clip. MainActivity provides LocalTextStyle = bodyMedium so plain
+ * Text() without a style matches too.
  */
+internal val TgDriveFontFamily: FontFamily = FontFamily.SansSerif
+
 internal fun tgDriveTypography(scale: Float): Typography {
     val defaults = Typography()
     fun TextStyle.sized(size: Float, line: Float, weight: FontWeight): TextStyle = copy(
-        fontFamily = FontFamily.Default,
+        fontFamily = TgDriveFontFamily,
         fontWeight = weight,
         fontSize = (size * scale).sp,
         lineHeight = (line * scale).sp,
