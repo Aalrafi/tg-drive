@@ -3,19 +3,25 @@ package com.rafi.teledrivenext
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * App typography: system default font family (font choice was removed in
- * 0.8.1 — Rafi preferred the previous font), scaled by the text-size
- * setting. Every Material style carries FontFamily.Default explicitly and
- * MainActivity provides LocalTextStyle = bodyMedium so plain Text()
- * without a style matches too.
+ * App typography: Material 3 roles on the platform sans (Roboto on
+ * Android). Downloadable / bundled fonts are skipped: this is an offline
+ * app, and a second family would add size plus license work. Font choice
+ * stays removed (0.8.1). Sizes scale with the text-size setting; line
+ * heights stay a little taller than the size so large system fonts do
+ * not clip. MainActivity provides LocalTextStyle = bodyMedium so plain
+ * Text() without a style matches too.
  */
+internal val TgDriveFontFamily: FontFamily = FontFamily.SansSerif
+
 internal fun tgDriveTypography(scale: Float): Typography {
     val defaults = Typography()
     fun TextStyle.sized(size: Float, line: Float): TextStyle = copy(
-        fontFamily = FontFamily.Default,
+        fontFamily = TgDriveFontFamily,
+        fontWeight = fontWeight ?: FontWeight.Normal,
         fontSize = (size * scale).sp,
         lineHeight = (line * scale).sp,
     )

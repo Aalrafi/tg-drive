@@ -375,4 +375,38 @@ class DriveLogicTest {
         stop.reset()
         assertEquals(false, stop.stopRequested)
     }
+
+    @Test fun emptyLegacyAutoBackupFolderIsPrunedWhenSourceFoldersExist() {
+        var state = FolderState()
+            .createFolder("Auto Backup", 1L, id = "legacy")
+            .createFolder("Auto Backup – Gallery Photos", 2L, id = "photos")
+            .moveFile(1, "photos")
+        state = pruneEmptyLegacyAutoBackup(state)
+        assertEquals(listOf("Auto Backup – Gallery Photos"), state.folders.map { it.name })
+        assertEquals("photos", state.assignments[1])
+    }
+
+    @Test fun legacyAutoBackupWithFilesIsKept() {
+        var state = FolderState()
+            .createFolder("Auto Backup", 1L, id = "legacy")
+            .createFolder("Auto Backup – Gallery Photos", 2L, id = "photos")
+            .moveFile(9, "legacy")
+        state = pruneEmptyLegacyAutoBackup(state)
+        assertEquals(2, state.folders.size)
+        assertEquals("legacy", state.assignments[9])
+    }
+
+    @Test fun loneLegacyAutoBackupFolderIsKept() {
+        val state = FolderState().createFolder("Auto Backup", 1L, id = "legacy")
+        assertEquals(state, pruneEmptyLegacyAutoBackup(state))
+    }
+
+    @Test fun fileNameEllipsisKeepsExtension() {
+        assertEquals("clip.mp4", ellipsizeFileName("clip.mp4", 20))
+        val shortened = ellipsizeFileName("holiday-video-final.mp4", 12)
+        assertTrue(shortened.endsWith(".mp4"))
+        assertTrue(shortened.contains("…"))
+        assertEquals(false, shortened.contains("1.m"))
+        assertTrue(shortened.length <= 12)
+    }
 }
