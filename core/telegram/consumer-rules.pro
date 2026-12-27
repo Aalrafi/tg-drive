@@ -1,4 +1,0 @@
--keep class org.drinkless.tdlib.** { *; }
--keepclasseswithmembernames class * {
-    native <methods>;
-}

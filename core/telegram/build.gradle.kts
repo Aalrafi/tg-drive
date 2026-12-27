@@ -9,20 +9,32 @@ android {
             minorApiLevel = 1
         }
     }
+    buildToolsVersion = "36.0.0"
+    ndkVersion = "28.2.13676358"
+
     defaultConfig {
         minSdk = 26
-        consumerProguardFiles("consumer-rules.pro")
+
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
 }
 
 dependencies {
-    implementation(libs.androidx.annotation)
-    implementation(libs.kotlinx.coroutines.android)
-    // Official TDLib 1.8.72 JNI + Java bindings, prebuilt for Android ABIs.
-    api("io.github.tdlib-android:core:0.1.6")
+    api(libs.androidx.annotation)
+    api(libs.kotlinx.coroutines.android)
+
     testImplementation(libs.junit)
 }

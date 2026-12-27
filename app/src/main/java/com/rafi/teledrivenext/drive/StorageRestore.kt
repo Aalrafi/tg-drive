@@ -1,7 +1,10 @@
 package com.rafi.teledrivenext.drive
 
 import com.rafi.teledrivenext.core.telegram.DriveFile
+import com.rafi.teledrivenext.core.telegram.ExistingUserRestore
 import com.rafi.teledrivenext.core.telegram.StorageChannelCandidate
+import com.rafi.teledrivenext.core.telegram.decideExistingUserRestore
+import com.rafi.teledrivenext.core.telegram.isStorageChannelTitle as coreIsStorageChannelTitle
 
 /**
  * Existing-user restore after login / reinstall.
@@ -16,32 +19,14 @@ sealed class StorageRestoreDecision {
     data class NeedsChoice(val candidates: List<StorageChannelCandidate>) : StorageRestoreDecision()
 }
 
-fun isStorageChannelTitle(title: String): Boolean {
-    val clean = title.trim()
-    return clean == "TeleDrive Next Storage" ||
-        clean == "TG Drive Storage" ||
-        clean.startsWith("TG Drive Storage - ")
-}
+fun isStorageChannelTitle(title: String): Boolean = coreIsStorageChannelTitle(title)
 
 fun decideStorageRestore(
     candidates: List<StorageChannelCandidate>,
-): StorageRestoreDecision {
-    val unique = candidates.distinctBy { it.chatId }
-        .sortedWith(
-            compareByDescending<StorageChannelCandidate> { it.documentCountEstimate.coerceAtLeast(0) }
-                .thenByDescending { it.lastMessageEpochSeconds },
-        )
-    if (unique.isEmpty()) return StorageRestoreDecision.NoneFound
-    if (unique.size == 1) return StorageRestoreDecision.AutoBind(unique.first())
-
-    val withFiles = unique.filter { it.documentCountEstimate > 0 }
-    if (withFiles.size == 1) return StorageRestoreDecision.AutoBind(withFiles.first())
-    if (withFiles.isEmpty()) {
-        // Several empty storage channels: keep the most recently active one
-        // so a returning user is not blocked, and never create another.
-        return StorageRestoreDecision.AutoBind(unique.first())
-    }
-    return StorageRestoreDecision.NeedsChoice(unique)
+): StorageRestoreDecision = when (val restore = decideExistingUserRestore(candidates)) {
+    is ExistingUserRestore.NoneFound -> StorageRestoreDecision.NoneFound
+    is ExistingUserRestore.AutoBind -> StorageRestoreDecision.AutoBind(restore.candidate)
+    is ExistingUserRestore.NeedsChoice -> StorageRestoreDecision.NeedsChoice(restore.candidates)
 }
 
 private val SOURCE_FOLDER_NAMES = mapOf(
