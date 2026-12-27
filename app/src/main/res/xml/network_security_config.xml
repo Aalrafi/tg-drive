@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.0.5 hardening: no cleartext anywhere. TDLib talks to Telegram
+     over its own encrypted MTProto; nothing in the app needs HTTP. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

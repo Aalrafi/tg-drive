@@ -1,0 +1,11 @@
+# Manual baseline profile rules (1.0.8): hot startup + tab-switch paths.
+# Library profiles already cover Compose/Material3; these add the app's
+# own classes, which were absent. Wildcard method rules, validated by
+# profgen at build time.
+HSPLcom/rafi/teledrivenext/MainActivity;->**(**)**
+HSPLcom/rafi/teledrivenext/DriveUiKt;->**(**)**
+HSPLcom/rafi/teledrivenext/MotionKt;->**(**)**
+HSPLcom/rafi/teledrivenext/AppLockUiKt;->**(**)**
+HSPLcom/rafi/teledrivenext/drive/DriveLogicKt;->**(**)**
+HSPLcom/rafi/teledrivenext/drive/FolderState;->**(**)**
+HSPLcom/rafi/teledrivenext/auth/TelegramAuthViewModel;->**(**)**
