@@ -618,12 +618,6 @@ private fun ApiCredentialsEntry(viewModel: TelegramAuthViewModel) {
     // advanced one-time step — no credentials are built into the app.
     SectionTitle("Sign in with your number")
     BodyText(
-        "শুধু নম্বর দিয়ে লগইন করতে প্রথমবার একবার Telegram-এর " +
-            "api_id আর api_hash লাগবে। এটা Telegram-এর নিয়ম — " +
-            "সব third-party app-এর জন্যই লাগে।",
-    )
-    Spacer(modifier = Modifier.height(8.dp))
-    BodyText(
         "One-time advanced setup: create your own app at " +
             "my.telegram.org → API development tools, then enter the " +
             "api_id and api_hash here on your phone. Do not send them in " +
@@ -721,8 +715,8 @@ private fun PhoneEntry(
     if (qrSelected && onQr != null) {
         SectionTitle("Sign in with QR")
         BodyText(
-            "Telegram will create a confirmation link for another signed-in device. " +
-                "A built-in QR image will be added before release.",
+            "Telegram creates a confirmation link for a device that is already signed in. " +
+                "This screen does not show a QR image. Generate the link, then open or copy it.",
         )
         Spacer(modifier = Modifier.height(20.dp))
         PrimaryActionButton(text = "Generate QR confirmation", onClick = onQr)
@@ -967,7 +961,7 @@ private fun OtherDeviceEntry(link: String, onChangePhone: () -> Unit) {
     SectionTitle("Confirm on another device")
     BodyText(
         "Telegram provided a confirmation link. Open it with an already signed-in Telegram app, " +
-            "or copy it to another device. A built-in QR image will be added before release.",
+            "or copy it to another device. This screen does not show a QR image.",
     )
     Spacer(modifier = Modifier.height(16.dp))
     Card(

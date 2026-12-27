@@ -41,7 +41,12 @@ android {
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("teledrive")
+            // Public clones have no owner keystore. Use it only when present,
+            // so a debug build can still install over a release build.
+            val ownerKeystore = System.getenv("TGDRIVE_KEYSTORE")
+            if (!ownerKeystore.isNullOrBlank() || file("release.keystore").exists()) {
+                signingConfig = signingConfigs.getByName("teledrive")
+            }
         }
         release {
             signingConfig = signingConfigs.getByName("teledrive")
