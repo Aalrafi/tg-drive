@@ -402,12 +402,18 @@ class TelegramAuthClient(
         findStorageCandidates { result ->
             result.fold(
                 onSuccess = { candidates ->
-                    _storageSetup.value = when (val selection = selectStorageCandidates(candidates)) {
-                        is CandidateSelection.None -> StorageSetupState.NoneFound
-                        is CandidateSelection.Single ->
-                            StorageSetupState.NeedsChoice(listOf(selection.candidate))
-                        is CandidateSelection.Multiple ->
-                            StorageSetupState.NeedsChoice(selection.candidates)
+                    // Count files first so a returning user lands on the
+                    // channel that already holds their files and history.
+                    countCandidateDocuments(candidates) { counted ->
+                        when (val restore = decideExistingUserRestore(counted)) {
+                            is ExistingUserRestore.NoneFound ->
+                                _storageSetup.value = StorageSetupState.NoneFound
+                            is ExistingUserRestore.AutoBind ->
+                                useStorageCandidate(restore.candidate)
+                            is ExistingUserRestore.NeedsChoice ->
+                                _storageSetup.value =
+                                    StorageSetupState.NeedsChoice(restore.candidates)
+                        }
                     }
                 },
                 onFailure = { _storageSetup.value = StorageSetupState.Failed(it.message ?: "Search failed") },

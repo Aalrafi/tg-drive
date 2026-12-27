@@ -129,4 +129,15 @@ class TelegramStorageTest {
         assertEquals(null,
             betterStorageCandidate(-1001L, 0, listOf(current, unknown)))
     }
+
+    @Test
+    fun existingUserRestorePrefersChannelWithFiles() {
+        val empty = StorageChannelCandidate(-1001L, STORAGE_CHANNEL_TITLE,
+            documentCountEstimate = 0, lastMessageEpochSeconds = 90)
+        val withFiles = StorageChannelCandidate(-1002L, STORAGE_CHANNEL_TITLE,
+            documentCountEstimate = 386, lastMessageEpochSeconds = 10)
+        val restore = decideExistingUserRestore(listOf(empty, withFiles))
+        assertTrue(restore is ExistingUserRestore.AutoBind)
+        assertEquals(-1002L, (restore as ExistingUserRestore.AutoBind).candidate.chatId)
+    }
 }

@@ -253,24 +253,24 @@ private fun mixColor(a: Color, b: Color, f: Float): Color = Color(
 // borders, ink text, accent used sparingly). Dark = near-black with a
 // whisper of the accent, no purple-gradient wash (unslop pass).
 private fun darkDriveColors(accent: Color) = DriveColors(
-    text = Color(0xFFF5F5F7), subText = Color(0xFFA7A7B3),
+    text = Color(0xFFF4F5F8), subText = Color(0xFFA8ADB8),
     cardFill = Brush.verticalGradient(listOf(
-        mixColor(Color(0xFF1B1B24), accent, 0.06f),
-        Color(0xFF14141B),
+        mixColor(Color(0xFF1A1C24), accent, 0.05f),
+        Color(0xFF14161D),
     )),
     cardBorder = Brush.linearGradient(listOf(
-        Color.White.copy(alpha = 0.14f),
-        Color.White.copy(alpha = 0.05f),
+        Color.White.copy(alpha = 0.12f),
+        Color.White.copy(alpha = 0.04f),
     )),
     chip = Color.White.copy(alpha = 0.08f), light = false,
 )
 private fun lightDriveColors(accent: Color) = DriveColors(
-    text = Color(0xFF111318), subText = Color(0xFF646B7A),
+    text = Color(0xFF111318), subText = Color(0xFF5F6775),
     cardFill = Brush.verticalGradient(listOf(
-        Color.White, mixColor(Color.White, accent, 0.03f))),
+        Color.White, mixColor(Color.White, accent, 0.025f))),
     cardBorder = Brush.linearGradient(listOf(
-        Color(0xFFE6E8ED), Color(0xFFE0E3E9))),
-    chip = Color(0xFFEEF0F3), light = true,
+        Color(0xFFE4E7EC), Color(0xFFDDE1E8))),
+    chip = Color(0xFFEEF1F5), light = true,
 )
 private val LocalDriveColors = staticCompositionLocalOf { lightDriveColors(Color(0xFF7C5CFF)) }
 
@@ -976,11 +976,11 @@ internal fun DriveScreen(
     val appDark = LocalAppDark.current
     val backgroundBrush = remember(accentForBg, appDark) {
         if (appDark) Brush.verticalGradient(listOf(
-            mixColor(Color(0xFF0B0B10), accentForBg, 0.08f),
-            Color(0xFF0B0B10),
+            mixColor(Color(0xFF101218), accentForBg, 0.06f),
+            Color(0xFF0C0D12),
         )) else Brush.verticalGradient(listOf(
-            mixColor(Color(0xFFF7F7F9), accentForBg, 0.04f),
-            Color(0xFFF1F1F4),
+            Color(0xFFF8F9FB),
+            mixColor(Color(0xFFF3F5F8), accentForBg, 0.03f),
         ))
     }
 
@@ -1666,16 +1666,17 @@ internal fun DriveScreen(
                     Box(Modifier.fillMaxWidth().navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 10.dp)) {
                         Surface(
-                            shape = RoundedCornerShape(32.dp),
+                            shape = RoundedCornerShape(28.dp),
                             color = Color.Transparent,
-                            shadowElevation = 14.dp,
+                            shadowElevation = 10.dp,
                             modifier = Modifier.fillMaxWidth().border(
                                 1.dp,
-                                Color.White.copy(alpha = if (appDark) 0.14f else 0.10f),
-                                RoundedCornerShape(32.dp)),
+                                if (appDark) Color.White.copy(alpha = 0.10f)
+                                else Color(0xFFE4E7EC),
+                                RoundedCornerShape(28.dp)),
                         ) {
                             Box(Modifier.background(
-                                if (appDark) Color(0xFF1B1B24) else Color(0xFF111318))) {
+                                if (appDark) Color(0xFF16171F) else Color.White)) {
                                 Row(Modifier.fillMaxWidth()
                                     .padding(horizontal = 8.dp, vertical = 8.dp),
                                     horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -1696,7 +1697,8 @@ internal fun DriveScreen(
                                             tween(120), label = "navBg")
                                         val navFg by animateColorAsState(
                                             if (selected) onAccentColor()
-                                            else Color(0xFFB9BDC7),
+                                            else if (appDark) Color(0xFFB9BDC7)
+                                            else Color(0xFF5F6775),
                                             tween(120), label = "navFg")
                                         val navIconScale by animateFloatAsState(
                                             if (selected) 1.12f else 1f,
@@ -2686,10 +2688,10 @@ private fun TransferCard(label: String, fileName: String, fraction: Float?, isUp
 private fun SearchBar(query: String, hint: String, onQuery: (String) -> Unit) {
     Surface(
         shape = RoundedCornerShape(28.dp),
-        color = if (driveColors().light) Color.White else driveColors().chip,
+        color = if (driveColors().light) Color.White else Color(0xFF1A1C24),
         modifier = Modifier.fillMaxWidth()
             .border(1.dp, driveColors().cardBorder, RoundedCornerShape(28.dp)),
-        shadowElevation = if (driveColors().light) 1.dp else 0.dp,
+        shadowElevation = if (driveColors().light) 2.dp else 0.dp,
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -3541,8 +3543,9 @@ private fun HomeContent(
     onOpenRecent: () -> Unit = {},
 ) {
     val searching = query.isNotBlank()
-    // 0.9.2: no history/recent files on Home (Rafi). History lives in
-    // Recent/Transfers sections. Home lists files only for search results.
+    // Drive-style Home shows a short recent strip from real channel dates.
+    // Full history stays in Recent. Search still lists every match.
+    val recentHome = remember(files) { recentFiles(files, 6) }
     val shownFiles = remember(files, query, sort) {
         if (searching) sortDriveFiles(filterDriveFiles(files, query), sort)
         else emptyList()
@@ -3736,6 +3739,26 @@ private fun HomeContent(
                             onChangeCover = onChangeCover,
                             onRemoveCover = onRemoveCover)
                     }
+                }
+            }
+            if (recentHome.isNotEmpty()) {
+                item(key = "recent-header") {
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = 2.dp)) {
+                        Text("Recent", style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold, color = driveColors().text,
+                            modifier = Modifier.weight(1f))
+                        TextButton(onClick = onOpenRecent) {
+                            Text("See all ›", color = accentColor(),
+                                fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                itemsIndexed(recentHome,
+                    key = { _, it -> "home-recent-${it.messageId}" },
+                    contentType = { _, _ -> "file" }) { _, file ->
+                    DriveFileRow(strings, file, onOpenFile, onFileAction,
+                        onDeleteFile, onMoveFile, onRemoveDownload)
                 }
             }
             item(key = "quick-actions") {

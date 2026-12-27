@@ -221,6 +221,33 @@ fun selectStorageCandidates(candidates: List<StorageChannelCandidate>): Candidat
     }
 }
 
+/**
+ * Existing-user restore after login / reinstall. Prefer the channel that
+ * already holds files. Never merges, deletes, or creates a channel.
+ */
+sealed interface ExistingUserRestore {
+    data object NoneFound : ExistingUserRestore
+    data class AutoBind(val candidate: StorageChannelCandidate) : ExistingUserRestore
+    data class NeedsChoice(val candidates: List<StorageChannelCandidate>) : ExistingUserRestore
+}
+
+fun decideExistingUserRestore(
+    candidates: List<StorageChannelCandidate>,
+): ExistingUserRestore {
+    val unique = candidates.distinctBy { it.chatId }
+        .sortedWith(
+            compareByDescending<StorageChannelCandidate> {
+                it.documentCountEstimate.coerceAtLeast(0)
+            }.thenByDescending { it.lastMessageEpochSeconds },
+        )
+    if (unique.isEmpty()) return ExistingUserRestore.NoneFound
+    if (unique.size == 1) return ExistingUserRestore.AutoBind(unique.first())
+    val withFiles = unique.filter { it.documentCountEstimate > 0 }
+    if (withFiles.size == 1) return ExistingUserRestore.AutoBind(withFiles.first())
+    if (withFiles.isEmpty()) return ExistingUserRestore.AutoBind(unique.first())
+    return ExistingUserRestore.NeedsChoice(unique)
+}
+
 fun isUploadSizeAllowed(sizeBytes: Long): Boolean =
     sizeBytes in 1..MAX_UPLOAD_BYTES
 
