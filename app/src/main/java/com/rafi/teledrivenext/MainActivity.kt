@@ -48,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -245,6 +246,13 @@ private fun TeleDriveNextApp(viewModel: TelegramAuthViewModel = viewModel()) {
             onPrimary = if (useDarkOnAccent(resolvedAccent)) Color.Black else Color.White,
         ),
         typography = typography,
+        shapes = Shapes(
+            extraSmall = RoundedCornerShape(12.dp),
+            small = RoundedCornerShape(16.dp),
+            medium = RoundedCornerShape(DesignTokens.RadiusCardDp.dp),
+            large = RoundedCornerShape(DesignTokens.RadiusCardDp.dp),
+            extraLarge = RoundedCornerShape(DesignTokens.RadiusStorageDp.dp),
+        ),
     ) {
       CompositionLocalProvider(
         LocalAccent provides accent,
@@ -298,6 +306,8 @@ private fun TeleDriveNextApp(viewModel: TelegramAuthViewModel = viewModel()) {
         if (crashReport != null) {
             AlertDialog(
                 onDismissRequest = { crashReport = null },
+                shape = RoundedCornerShape(DesignTokens.RadiusCardDp.dp),
+                containerColor = MaterialTheme.colorScheme.surface,
                 title = { Text("TG Drive crashed last time") },
                 text = {
                     Text(
@@ -335,8 +345,9 @@ private fun TeleDriveNextApp(viewModel: TelegramAuthViewModel = viewModel()) {
 
 @Composable
 private fun SplashScreen() {
+    val dark = LocalAppDark.current
     Box(
-        Modifier.fillMaxSize().background(Color(DesignTokens.DarkBg)),
+        Modifier.fillMaxSize().background(Color(DesignTokens.bg(dark))),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -346,10 +357,10 @@ private fun SplashScreen() {
                 "TG Drive",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color.White,
+                color = Color(DesignTokens.text(dark)),
             )
             Spacer(Modifier.height(16.dp))
-            CircularProgressIndicator(color = AccentCyan, modifier = Modifier.size(26.dp))
+            CircularProgressIndicator(color = accentColor(), modifier = Modifier.size(26.dp))
         }
     }
 }
@@ -361,40 +372,13 @@ private fun AuthScreen(
     viewModel: TelegramAuthViewModel,
 ) {
     var showPhoneEntry by remember(state) { mutableStateOf(false) }
+    val dark = LocalAppDark.current
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(Color(0xFF12141B), Color(0xFF0C0D12), Color(0xFF090A0E)),
-                ),
-            ),
+            .background(Color(DesignTokens.bg(dark))),
     ) {
-        Box(
-            modifier = Modifier
-                .size(340.dp)
-                .offset(x = (-150).dp, y = (-170).dp)
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(accentColor().copy(alpha = 0.42f), Color.Transparent),
-                    ),
-                ),
-        )
-        Box(
-            modifier = Modifier
-                .size(380.dp)
-                .align(Alignment.BottomEnd)
-                .offset(x = 170.dp, y = 190.dp)
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(AccentPurple.copy(alpha = 0.30f), Color.Transparent),
-                    ),
-                ),
-        )
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -411,7 +395,7 @@ private fun AuthScreen(
                     text = "TG ",
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
                     text = "Drive",
@@ -423,7 +407,7 @@ private fun AuthScreen(
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = accentColor().copy(alpha = 0.16f),
-                    contentColor = AccentCyan,
+                    contentColor = accentColor(),
                 ) {
                     Text(
                         text = "CLOUD",
@@ -453,12 +437,12 @@ private fun AuthScreen(
                     .fillMaxWidth()
                     .border(
                         width = 1.dp,
-                        color = Color.White.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(30.dp),
+                        color = Color(DesignTokens.border(dark)),
+                        shape = RoundedCornerShape(DesignTokens.RadiusStorageDp.dp),
                     ),
-                shape = RoundedCornerShape(30.dp),
-                color = Color(0xFF16171F).copy(alpha = 0.94f),
-                shadowElevation = 18.dp,
+                shape = RoundedCornerShape(DesignTokens.RadiusStorageDp.dp),
+                color = Color(DesignTokens.surface(dark)),
+                shadowElevation = 0.dp,
             ) {
                 Column(modifier = Modifier.padding(horizontal = 22.dp, vertical = 24.dp)) {
                     when {
@@ -523,12 +507,6 @@ private fun AuthScreen(
             Text(
                 text = "Unofficial third-party app using the Telegram API. Not affiliated with Telegram.",
                 style = MaterialTheme.typography.bodySmall,
-                color = SuccessGreen,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "Phase 3: private storage channel with upload/download.",
-                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -570,18 +548,22 @@ private fun FeatureItem(iconRes: Int, title: String, subtitle: String) {
                 .size(34.dp)
                 .clip(CircleShape)
                 .background(accentColor().copy(alpha = 0.14f))
-                .border(1.dp, AccentCyan.copy(alpha = 0.35f), CircleShape),
+                .border(1.dp, accentColor().copy(alpha = 0.35f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(id = iconRes),
                 contentDescription = title,
-                tint = AccentCyan,
+                tint = accentColor(),
                 modifier = Modifier.size(19.dp),
             )
         }
         Spacer(modifier = Modifier.height(7.dp))
-        Text(text = title, style = MaterialTheme.typography.labelLarge, color = Color.White)
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
         Text(
             text = subtitle,
             style = MaterialTheme.typography.labelMedium,
@@ -596,13 +578,13 @@ private fun FeatureDivider() {
         modifier = Modifier
             .width(1.dp)
             .height(48.dp)
-            .background(Color.White.copy(alpha = 0.14f)),
+            .background(MaterialTheme.colorScheme.outline),
     )
 }
 
 @Composable
 private fun LoadingState(message: String) {
-    CircularProgressIndicator(color = AccentCyan)
+    CircularProgressIndicator(color = accentColor())
     Spacer(modifier = Modifier.height(16.dp))
     Text(text = message, style = MaterialTheme.typography.bodyLarge)
 }
@@ -693,8 +675,8 @@ private fun PhoneEntry(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(50))
-                .background(Color.White.copy(alpha = 0.06f))
-                .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(50))
                 .padding(5.dp),
         ) {
             SegmentButton(
@@ -732,7 +714,7 @@ private fun PhoneEntry(
         text = title,
         style = MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.Bold,
-        color = Color.White,
+        color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.fillMaxWidth(),
     )
     Spacer(modifier = Modifier.height(8.dp))
@@ -743,13 +725,13 @@ private fun PhoneEntry(
             .width(54.dp)
             .height(4.dp)
             .clip(RoundedCornerShape(50))
-            .background(Brush.horizontalGradient(listOf(accentColor(), AccentCyan))),
+            .background(accentColor()),
     )
     Spacer(modifier = Modifier.height(22.dp))
     Text(
         text = "Phone Number",
         style = MaterialTheme.typography.labelLarge,
-        color = Color.White,
+        color = MaterialTheme.colorScheme.onBackground,
     )
     Spacer(modifier = Modifier.height(10.dp))
     Row(
@@ -844,7 +826,7 @@ private fun SegmentButton(
         shape = RoundedCornerShape(50),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (selected) accentColor() else Color.Transparent,
-            contentColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+            contentColor = if (selected) onAccentColor() else MaterialTheme.colorScheme.onSurfaceVariant,
         ),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
     ) {
@@ -862,7 +844,7 @@ private fun PrimaryActionButton(text: String, onClick: () -> Unit) {
         shape = RoundedCornerShape(50),
         colors = ButtonDefaults.buttonColors(
             containerColor = accentColor(),
-            contentColor = Color.White,
+            contentColor = onAccentColor(),
         ),
     ) {
         Text(
@@ -1028,7 +1010,7 @@ private fun ReadyState(
     if (account == null) {
         BodyText("Telegram accepted the sign-in. Loading account details…")
         Spacer(modifier = Modifier.height(16.dp))
-        CircularProgressIndicator(color = AccentCyan)
+        CircularProgressIndicator(color = accentColor())
     } else {
         BodyText("Signed in as ${account.displayName}.")
         if (!account.username.isNullOrBlank()) {
@@ -1066,13 +1048,15 @@ private fun ClosedState(onRestart: () -> Unit) {
 @Composable
 private fun ErrorCard(error: String, onDismiss: () -> Unit) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF3A1220)),
+        colors = CardDefaults.cardColors(
+            containerColor = if (LocalAppDark.current) Color(0xFF3A1220) else Color(0xFFFDECEC),
+        ),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = error,
-                color = Color(0xFFFFD7DC),
+                color = if (LocalAppDark.current) Color(0xFFFFD7DC) else Color(0xFFB4232E),
                 style = MaterialTheme.typography.bodyMedium,
             )
             TextButton(onClick = onDismiss) {
@@ -1115,7 +1099,7 @@ private fun maskPhone(phone: String): String {
 @Composable
 private fun AuthScreenPreview() {
     MaterialTheme(colorScheme = TeleDriveDarkScheme, typography = TeleDriveTypography) {
-        Surface(color = MidnightNavy) {
+        Surface(color = Color(DesignTokens.DarkBg)) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1124,7 +1108,7 @@ private fun AuthScreenPreview() {
             ) {
                 Text("TG Drive", style = MaterialTheme.typography.headlineLarge)
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(AppFoundation.PHASE_LABEL, color = AccentCyan)
+                Text(AppFoundation.PHASE_LABEL, color = AccentPurple)
             }
         }
     }

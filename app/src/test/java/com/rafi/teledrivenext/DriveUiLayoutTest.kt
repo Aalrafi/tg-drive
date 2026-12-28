@@ -49,4 +49,12 @@ class DriveUiLayoutTest {
         assertEquals("Danger zone", SETTINGS_GROUP_TITLES.last())
         assertEquals(listOf("System", "Light", "Dark"), THEME_SELECTOR_LABELS)
     }
+
+    @Test fun lockScreenStaysFingerprintFirstWithMediumUnlock() {
+        assertEquals("Unlock", LOCK_UNLOCK_LABEL)
+        assertEquals("Use PIN", LOCK_USE_PIN_LABEL)
+        assertEquals(176, LOCK_UNLOCK_WIDTH_DP)
+        assertEquals(48, LOCK_UNLOCK_HEIGHT_DP)
+        assertTrue(LOCK_UNLOCK_HEIGHT_DP >= 48)
+    }
 }

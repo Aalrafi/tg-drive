@@ -58,3 +58,9 @@ internal const val SETTINGS_HEADING_COUNT = 1
 
 /** Theme chips on Settings > Appearance. System / Light / Dark. */
 internal val THEME_SELECTOR_LABELS = listOf("System", "Light", "Dark")
+
+/** Lock screen stays fingerprint-first; PIN is behind Use PIN. */
+internal const val LOCK_UNLOCK_LABEL = "Unlock"
+internal const val LOCK_USE_PIN_LABEL = "Use PIN"
+internal const val LOCK_UNLOCK_WIDTH_DP = 176
+internal const val LOCK_UNLOCK_HEIGHT_DP = 48

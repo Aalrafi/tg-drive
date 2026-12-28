@@ -132,6 +132,32 @@ class DriveLogicTest {
         assertEquals(entries.first(), decoded["dir/ফাইল.txt"])
     }
 
+    @Test fun cancelledBackupItemIsSkippedUntilFileChanges() {
+        val video = BackupSourceCandidate(
+            "gallery:videos:42", "VID_CANCEL.mp4", 8_000_000, 1_700_000_000_000)
+        val other = BackupSourceCandidate(
+            "gallery:videos:43", "VID_KEEP.mp4", 4_000_000, 1_700_000_100_000)
+        val merged = mergeBackupCandidates(listOf(video, other))
+        val cancelled = merged.first { it.primary.key == "gallery:videos:42" }
+        val keep = merged.first { it.primary.key == "gallery:videos:43" }
+        val skipped = mutableMapOf<String, BackupSkipEntry>()
+        markBackupSkipped(skipped, cancelled)
+
+        assertEquals(true, isBackupSkipped(cancelled, skipped))
+        assertEquals(false, isBackupSkipped(keep, skipped))
+        // Manual upload is a different path: skip list is backup-only.
+        assertEquals(BackupDecision.UploadNew,
+            mergedBackupDecision(cancelled, emptyMap()))
+
+        val decoded = BackupSkipCodec.decode(BackupSkipCodec.encode(skipped.values))
+        assertEquals(skipped, decoded)
+
+        val edited = mergeBackupCandidates(listOf(
+            video.copy(sizeBytes = 8_000_001, lastModifiedMillis = 1_700_000_200_000),
+        )).single()
+        assertEquals(false, isBackupSkipped(edited, skipped))
+    }
+
     @Test fun backupSourceMergeDedupesAcrossSources() {
         val merged = mergeBackupCandidates(listOf(
             BackupSourceCandidate("gallery:photos:7", "IMG_1.jpg", 1000, 5000),

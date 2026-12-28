@@ -529,13 +529,14 @@ class TelegramAuthViewModel(application: Application) : AndroidViewModel(applica
         _relabelProgress.value = "Stopping…"
     }
 
-    /** Stop backup after the current file finishes (1.0.1). */
+    /** Stop backup and cancel the current file now (1.0.5 / issue #6). */
     fun stopBackup() {
         if (!_backupRunning.value) return
         com.rafi.teledrivenext.drive.BackupEngine.requestStop()
-        // 1.0.5: Stop/Off cancels the current file now, not after it
-        // finishes. Already-uploaded files stay; next run re-checks
-        // the cloud, so nothing duplicates.
+        // Stop/Off cancels the current file now. That item is marked
+        // skipped so auto backup does not retry it. Manual upload of
+        // the same file stays allowed. Already-uploaded files stay.
+
         client.cancelPendingUploads()
         _backupStopping.value = true
         _backupProgress.value = "Stopping…"

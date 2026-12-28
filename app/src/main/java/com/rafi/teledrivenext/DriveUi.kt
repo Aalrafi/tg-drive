@@ -1257,7 +1257,7 @@ internal fun DriveScreen(
                             Text(strings.searching, color = driveColors().text,
                                 fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(14.dp))
-                            CircularProgressIndicator(color = AccentCyan,
+                            CircularProgressIndicator(color = accentColor(),
                                 modifier = Modifier.size(26.dp))
                         }
                     }
@@ -1800,7 +1800,11 @@ internal fun DriveScreen(
     if (showNewSheet) {
         ModalBottomSheet(
             onDismissRequest = { showNewSheet = false },
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = driveColors().elevated,
+            shape = RoundedCornerShape(
+                topStart = DesignTokens.RadiusStorageDp.dp,
+                topEnd = DesignTokens.RadiusStorageDp.dp,
+            ),
         ) {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                 Text(strings.newItem, style = MaterialTheme.typography.titleLarge,
@@ -1809,13 +1813,13 @@ internal fun DriveScreen(
                 if (activeChannel != null) {
                     Text(
                         "Uploads go to your private storage channel.",
-                        color = AccentCyan, style = MaterialTheme.typography.bodySmall,
+                        color = accentColor(), style = MaterialTheme.typography.bodySmall,
                     )
                 }
                 if (currentFolder != null) {
                     Text(
                         "Uploads go into \"${currentFolder.name}\"",
-                        color = AccentCyan, style = MaterialTheme.typography.bodySmall,
+                        color = accentColor(), style = MaterialTheme.typography.bodySmall,
                     )
                 }
                 Spacer(Modifier.height(12.dp))
@@ -2020,7 +2024,7 @@ internal fun DriveScreen(
                                 Text(
                                     if (isCurrent) "Current storage channel"
                                     else "Private storage channel",
-                                    color = AccentCyan,
+                                    color = accentColor(),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                                 Text(
@@ -2134,16 +2138,18 @@ internal fun DriveScreen(
     } // LocalMotionEnabled provider (dialogs/sheet)
 }
 
-/** Wide-layout dark navy sidebar (#111827) per spec; real destinations only. */
+/** Wide-layout sidebar; real destinations only, theme tokens, no fake quota. */
 @Composable
 private fun DriveSidebar(
     strings: DriveStrings, selected: String,
     totalBytes: Long, fileCount: Int, loading: Boolean,
     onSelect: (String) -> Unit,
 ) {
+    val colors = driveColors()
     Column(
         Modifier.width(248.dp).fillMaxHeight()
-            .background(Color(0xFF111827))
+            .background(colors.surface)
+            .border(1.dp, colors.cardBorder)
             .padding(horizontal = 16.dp, vertical = 20.dp),
     ) {
         Row(
@@ -2153,7 +2159,7 @@ private fun DriveSidebar(
         ) {
             TeleDriveLogo(size = 38.dp)
             Spacer(Modifier.width(10.dp))
-            Text("TG Drive", color = Color.White, fontWeight = FontWeight.ExtraBold,
+            Text("TG Drive", color = colors.text, fontWeight = FontWeight.ExtraBold,
                 style = MaterialTheme.typography.titleMedium)
         }
         Spacer(Modifier.height(22.dp))
@@ -2175,22 +2181,19 @@ private fun DriveSidebar(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                     .pressScale(0.97f)
                     .background(
-                        if (isSelected) Brush.horizontalGradient(
-                            listOf(accentColor(), AccentPurple))
-                        else Brush.horizontalGradient(
-                            listOf(Color.Transparent, Color.Transparent)))
+                        if (isSelected) accentColor() else Color.Transparent)
                     .clickable { onSelect(destination) }
                     .padding(horizontal = 14.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(painterResource(icon), label,
-                    tint = if (isSelected) Color.White else Color(0xFFB9C7DE),
+                    tint = if (isSelected) onAccentColor() else colors.subText,
                     modifier = Modifier.size(21.dp).graphicsLayer {
                         scaleX = sideIconScale; scaleY = sideIconScale
                     })
                 Spacer(Modifier.width(12.dp))
                 Text(label,
-                    color = if (isSelected) Color.White else Color(0xFFD7E1F2),
+                    color = if (isSelected) onAccentColor() else colors.text,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                     style = MaterialTheme.typography.bodyMedium)
             }
@@ -2199,34 +2202,24 @@ private fun DriveSidebar(
         Spacer(Modifier.weight(1f))
         // Real storage usage — no invented quota/percentage.
         Box(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                .background(Color.White.copy(alpha = 0.06f))
-                .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(DesignTokens.RadiusCardDp.dp))
+                .background(colors.elevated)
+                .border(1.dp, colors.cardBorder, RoundedCornerShape(DesignTokens.RadiusCardDp.dp))
                 .padding(16.dp),
         ) {
             Column {
-                Text(strings.storage, color = Color.White, fontWeight = FontWeight.Bold,
+                Text(strings.storage, color = colors.text, fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     if (loading && fileCount == 0) "Loading your files…"
                     else "${formatFileSize(totalBytes)} · $fileCount ${strings.files}",
-                    color = Color(0xFFB9C7DE),
+                    color = colors.subText,
                     style = MaterialTheme.typography.bodySmall,
                 )
-                Spacer(Modifier.height(10.dp))
-                Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50))
-                    .background(Color.White.copy(alpha = 0.14f))) {
-                    if (fileCount > 0) {
-                        Box(Modifier.fillMaxWidth(0.65f).fillMaxHeight()
-                            .clip(RoundedCornerShape(50))
-                            .background(Brush.horizontalGradient(
-                                listOf(AccentCyan, accentColor(), AccentPurple))))
-                    }
-                }
                 Spacer(Modifier.height(6.dp))
                 Text("Private Telegram channel · no fixed quota",
-                    color = Color(0xFF8FA3C4),
+                    color = colors.subText,
                     style = MaterialTheme.typography.labelSmall)
             }
         }
@@ -2473,9 +2466,11 @@ private fun TransferBanner(
         visible = enabled && transfer != null,
         // In-flow expand only. A slide drew the banner over the screen
         // below and left it covering titles after a tab switch.
-        enter = if (motionOn) expandVertically(tween(180)) + fadeIn(tween(160))
+        enter = if (motionOn) expandVertically(tween(DesignTokens.MotionMs)) +
+            fadeIn(tween(DesignTokens.MotionFastMs))
         else EnterTransition.None,
-        exit = if (motionOn) shrinkVertically(tween(160)) + fadeOut(tween(140))
+        exit = if (motionOn) shrinkVertically(tween(DesignTokens.MotionFastMs)) +
+            fadeOut(tween(DesignTokens.MotionFastMs))
         else ExitTransition.None,
         modifier = Modifier.fillMaxWidth().clipToBounds(),
     ) {
@@ -2744,6 +2739,8 @@ private fun FolderNameDialog(
     var category by remember(initialCategory) { mutableStateOf(initialCategory) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(DesignTokens.RadiusCardDp.dp),
+        containerColor = driveColors().surface,
         title = { Text(title) },
         text = {
             Column {
@@ -2844,7 +2841,7 @@ private fun MoveTargetRow(label: String, selected: Boolean, onClick: () -> Unit)
         Icon(painterResource(R.drawable.ic_folder), null, tint = Color(0xFFFFC95C))
         Spacer(Modifier.width(12.dp))
         Text(label, modifier = Modifier.weight(1f))
-        if (selected) Icon(painterResource(R.drawable.ic_check), null, tint = AccentCyan)
+        if (selected) Icon(painterResource(R.drawable.ic_check), null, tint = accentColor())
     }
 }
 
@@ -2870,7 +2867,7 @@ private fun SetupContent(
     Column(Modifier.fillMaxSize().verticalScroll(DriveListStates.tools)) {
         GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp)) {
-                Icon(painterResource(R.drawable.ic_cloud), null, tint = AccentCyan,
+                Icon(painterResource(R.drawable.ic_cloud), null, tint = accentColor(),
                     modifier = Modifier.size(40.dp))
                 Spacer(Modifier.height(12.dp))
                 Text(strings.setupTitle, style = MaterialTheme.typography.titleLarge,
@@ -2911,7 +2908,7 @@ private fun SetupContent(
                                             "Last activity: ${formatDate(candidate.lastMessageEpochSeconds)}"
                                         else "No messages yet",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = AccentCyan,
+                                        color = accentColor(),
                                     )
                                     Text("Channel ID: ${candidate.chatId}",
                                         style = MaterialTheme.typography.bodySmall,
@@ -2943,7 +2940,7 @@ private fun SetupContent(
 @Composable
 private fun LoadingRow(message: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        CircularProgressIndicator(color = AccentCyan, modifier = Modifier.size(22.dp))
+        CircularProgressIndicator(color = accentColor(), modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(12.dp))
         Text(message, color = driveColors().subText)
     }
@@ -2951,93 +2948,23 @@ private fun LoadingRow(message: String) {
 
 enum class EmptyArt { Folder, Cloud, Trash, Share, Transfers, Sync }
 
-/** Original Canvas illustration for empty states (no copied assets). */
+/** Simple outline empty-state mark: elevated circle, accent icon, no glow. */
 @Composable
-private fun EmptyArtwork(art: EmptyArt) {
-    Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(120.dp).background(Brush.radialGradient(listOf(
-            accentColor().copy(alpha = 0.30f), Color.Transparent)), CircleShape))
-        Canvas(Modifier.size(104.dp)) {
-            val w = size.width; val h = size.height
-            when (art) {
-                EmptyArt.Folder, EmptyArt.Share -> {
-                    val back = Path().apply {
-                        moveTo(w*0.10f,h*0.82f); lineTo(w*0.10f,h*0.30f)
-                        quadraticTo(w*0.10f,h*0.20f,w*0.20f,h*0.20f)
-                        lineTo(w*0.42f,h*0.20f); lineTo(w*0.52f,h*0.32f)
-                        lineTo(w*0.84f,h*0.32f)
-                        quadraticTo(w*0.92f,h*0.32f,w*0.92f,h*0.42f)
-                        lineTo(w*0.92f,h*0.82f); close()
-                    }
-                    drawPath(back, Color(0xFF2E7CF6).copy(alpha = 0.55f))
-                    val front = Path().apply {
-                        moveTo(w*0.08f,h*0.84f); lineTo(w*0.15f,h*0.42f)
-                        quadraticTo(w*0.16f,h*0.34f,w*0.25f,h*0.34f)
-                        lineTo(w*0.88f,h*0.34f)
-                        quadraticTo(w*0.96f,h*0.34f,w*0.95f,h*0.44f)
-                        lineTo(w*0.92f,h*0.84f)
-                        quadraticTo(w*0.92f,h*0.90f,w*0.84f,h*0.90f)
-                        lineTo(w*0.16f,h*0.90f)
-                        quadraticTo(w*0.08f,h*0.90f,w*0.08f,h*0.84f); close()
-                    }
-                    drawPath(front, Brush.verticalGradient(
-                        listOf(Color(0xFF57B6FF), Color(0xFF1B6FE0))))
-                    drawLine(Color.White.copy(alpha=0.6f),
-                        Offset(w*0.20f,h*0.355f), Offset(w*0.90f,h*0.355f),
-                        strokeWidth = h*0.02f)
-                    if (art == EmptyArt.Share) {
-                        drawCircle(Color(0xFF7C5CFF), radius = w*0.17f,
-                            center = Offset(w*0.80f, h*0.78f))
-                        drawCircle(Color.White, radius = w*0.17f,
-                            center = Offset(w*0.80f, h*0.78f),
-                            style = Stroke(width = w*0.02f))
-                    }
-                }
-                EmptyArt.Cloud, EmptyArt.Transfers, EmptyArt.Sync -> {
-                    val cloud = Path().apply {
-                        moveTo(w*0.24f,h*0.78f)
-                        cubicTo(w*0.06f,h*0.78f,w*0.06f,h*0.50f,w*0.26f,h*0.47f)
-                        cubicTo(w*0.33f,h*0.28f,w*0.55f,h*0.20f,w*0.68f,h*0.30f)
-                        cubicTo(w*0.84f,h*0.26f,w*0.96f,h*0.40f,w*0.94f,h*0.56f)
-                        cubicTo(w*1.0f,h*0.66f,w*0.94f,h*0.78f,w*0.80f,h*0.78f)
-                        close()
-                    }
-                    drawPath(cloud, Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha=0.95f), Color(0xFF9CC8FF))))
-                    val arrow = Path().apply {
-                        moveTo(w*0.50f,h*0.78f); lineTo(w*0.50f,h*0.52f)
-                        moveTo(w*0.38f,h*0.62f); lineTo(w*0.50f,h*0.48f); lineTo(w*0.62f,h*0.62f)
-                    }
-                    drawPath(arrow, Color(0xFF1B6FE0),
-                        style = Stroke(width = w*0.055f))
-                }
-                EmptyArt.Trash -> {
-                    val bin = Path().apply {
-                        moveTo(w*0.24f,h*0.34f); lineTo(w*0.76f,h*0.34f)
-                        lineTo(w*0.70f,h*0.86f)
-                        quadraticTo(w*0.69f,h*0.92f,w*0.62f,h*0.92f)
-                        lineTo(w*0.38f,h*0.92f)
-                        quadraticTo(w*0.31f,h*0.92f,w*0.30f,h*0.86f); close()
-                    }
-                    drawPath(bin, Brush.verticalGradient(
-                        listOf(Color(0xFFB9A7FF), Color(0xFF6D5DF0))))
-                    drawLine(Color(0xFF8B7CFF), Offset(w*0.18f,h*0.30f),
-                        Offset(w*0.82f,h*0.30f), strokeWidth = h*0.05f)
-                    drawLine(Color.White.copy(alpha=0.75f), Offset(w*0.42f,h*0.44f),
-                        Offset(w*0.44f,h*0.80f), strokeWidth = w*0.035f)
-                    drawLine(Color.White.copy(alpha=0.75f), Offset(w*0.58f,h*0.44f),
-                        Offset(w*0.56f,h*0.80f), strokeWidth = w*0.035f)
-                }
-            }
-        }
-        if (art == EmptyArt.Share) {
-            Icon(painterResource(R.drawable.ic_share), null, tint = Color.White,
-                modifier = Modifier.size(26.dp).offset(x = 31.dp, y = 29.dp))
-        }
-        if (art == EmptyArt.Sync) {
-            Icon(painterResource(R.drawable.ic_refresh), null, tint = accentColor(),
-                modifier = Modifier.size(30.dp).offset(y = 10.dp))
-        }
+private fun EmptyArtwork(iconRes: Int) {
+    Box(
+        Modifier
+            .size(88.dp)
+            .clip(CircleShape)
+            .background(driveColors().elevated)
+            .border(1.dp, driveColors().cardBorder, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painterResource(iconRes),
+            contentDescription = null,
+            tint = accentColor(),
+            modifier = Modifier.size(36.dp),
+        )
     }
 }
 
@@ -3047,7 +2974,7 @@ private fun EmptyState(iconRes: Int, message: String, art: EmptyArt = EmptyArt.F
         Modifier.fillMaxWidth().padding(vertical = 36.dp, horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        EmptyArtwork(art)
+        EmptyArtwork(iconRes)
         Spacer(Modifier.height(14.dp))
         Text(message, color = driveColors().subText,
             style = MaterialTheme.typography.bodyMedium,
@@ -3296,7 +3223,7 @@ private fun DriveFileRow(
                 if (file.encrypted) {
                     Spacer(Modifier.width(6.dp))
                     Icon(painterResource(R.drawable.ic_lock), "Encrypted",
-                        tint = AccentCyan, modifier = Modifier.size(14.dp))
+                        tint = accentColor(), modifier = Modifier.size(14.dp))
                 }
                 if (file.messageId in LocalStarred.current) {
                     Spacer(Modifier.width(6.dp))
@@ -5482,13 +5409,13 @@ private fun BackupScreen(
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = ErrorRed),
                     ) {
-                        Text(if (stopping) "Stopping after current file…"
+                        Text(if (stopping) "Stopping…"
                             else "Stop backup", fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text("Stop finishes the current file first, then stops. " +
-                        "Turning a source off also stops its remaining files. " +
-                        "Already uploaded files stay in cloud.",
+                    Text("Stop cancels the current file now. That file is " +
+                        "skipped by auto backup afterwards. You can still " +
+                        "upload it yourself. Already uploaded files stay in cloud.",
                         color = driveColors().subText,
                         style = MaterialTheme.typography.bodySmall)
                 }
@@ -5842,7 +5769,7 @@ private fun PhoneGalleryContent(
                             if (kind == PhoneMediaKind.Videos) R.drawable.ic_video
                             else R.drawable.ic_image,
                         ),
-                        null, tint = AccentCyan, modifier = Modifier.size(34.dp),
+                        null, tint = accentColor(), modifier = Modifier.size(34.dp),
                     )
                     Spacer(Modifier.height(10.dp))
                     Text(
@@ -5903,7 +5830,7 @@ private fun PhoneGalleryContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                CircularProgressIndicator(color = AccentCyan)
+                CircularProgressIndicator(color = accentColor())
                 Spacer(Modifier.height(12.dp))
                 Text(
                     "Finding ${kind.label.lowercase()} on this phone…",
@@ -6162,7 +6089,7 @@ private fun PhoneMediaCard(
                             if (kind == PhoneMediaKind.Videos) R.drawable.ic_video
                             else R.drawable.ic_image,
                         ),
-                        null, tint = AccentCyan, modifier = Modifier.size(34.dp),
+                        null, tint = accentColor(), modifier = Modifier.size(34.dp),
                     )
                 }
                 if (uploadStatus != PhoneUploadStatus.NotUploaded) {
