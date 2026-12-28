@@ -1,4 +1,4 @@
-# TG Drive Design System (Step 3 Phase 2, 2026-12-28)
+# TG Drive Design System (Step 3 Phase 3, 2026-12-28)
 
 Direction: deep-black dark surfaces, lavender accent, rounded cards,
 subtle borders. MEGA/Drive structure stays. No copied code, assets, or
@@ -26,6 +26,16 @@ destinations, colour only where it means something.
   same file and folder cards as Home.
 - Media: elevated header, segmented year/month/place filters, timeline
   list of real photos and videos.
+- Menu: elevated profile card with real name and storage totals, one
+  grouped shortcut card (Transfers, Storage overview, Auto backup,
+  Recent, Starred, Offline files, Cleanup). Settings heading once.
+- Settings: grouped cards Appearance / Account / Security / Phone
+  storage / Permissions / About / Danger zone. Theme selector is
+  System / Light / Dark. No language picker. No duplicate Auto backup
+  or Storage shortcuts inside Settings.
+- Transfers: elevated header with real queue/history counts, stacked
+  Pause / Cancel all controls, accent progress, Completed and Failed
+  history.
 - Radius: cards 20dp, storage 24dp, search/nav 28dp, chips full.
 - Motion: 150–250ms colour/press transitions; list appear stays instant.
 - English only. Circular logo unchanged. Theme Light / Dark / System.

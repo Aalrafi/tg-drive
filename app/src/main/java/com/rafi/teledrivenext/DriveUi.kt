@@ -2497,7 +2497,7 @@ private fun TransferBanner(
                         Icon(
                             painterResource(if (active.isUpload) R.drawable.ic_upload
                                 else R.drawable.ic_download),
-                            null, tint = AccentCyan, modifier = Modifier.size(18.dp))
+                            null, tint = accentColor(), modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
                             "${active.label} · ${active.fileName}",
@@ -2512,7 +2512,7 @@ private fun TransferBanner(
                         if (fraction != null) {
                             Spacer(Modifier.width(8.dp))
                             Text("${(fraction * 100).toInt()}%",
-                                color = AccentCyan, fontWeight = FontWeight.SemiBold,
+                                color = accentColor(), fontWeight = FontWeight.SemiBold,
                                 maxLines = 1)
                         }
                     }
@@ -2647,26 +2647,26 @@ private fun TransferCard(label: String, fileName: String, fraction: Float?, isUp
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     painterResource(if (isUpload) R.drawable.ic_upload else R.drawable.ic_download),
-                    null, tint = AccentCyan,
+                    null, tint = accentColor(),
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text("$label…", color = driveColors().text, fontWeight = FontWeight.SemiBold)
                     Text(fileName, color = driveColors().subText,
                         style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 if (fraction != null) {
-                    Text("${(fraction * 100).toInt()}%", color = AccentCyan,
+                    Text("${(fraction * 100).toInt()}%", color = accentColor(),
                         fontWeight = FontWeight.Bold)
                 }
             }
             Spacer(Modifier.height(10.dp))
             if (fraction != null) {
                 LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(),
-                    color = AccentCyan, trackColor = driveColors().chip)
+                    color = accentColor(), trackColor = driveColors().chip)
             } else {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = AccentCyan,
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = accentColor(),
                     trackColor = driveColors().chip)
             }
         }
@@ -4248,52 +4248,104 @@ private fun TransfersContent(
     backupStopping: Boolean = false, onStopBackup: () -> Unit = {},
     onClearCompleted: () -> Unit = {}, onCancelAll: () -> Unit = {},
 ) {
+    val completedCount = history.count { it.third.first }
+    val failedCount = history.count { !it.third.first }
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(top = 6.dp, bottom = DRIVE_LIST_BOTTOM_PADDING_DP.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
+        item(key = "transfers-header") {
+            Surface(
+                shape = RoundedCornerShape(DesignTokens.RadiusCardDp.dp),
+                color = driveColors().elevated,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp, driveColors().cardBorder),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(DesignTokens.SpaceLgDp.dp)) {
+                    Text(strings.transfers, style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold, color = driveColors().text)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        when {
+                            jobs.isNotEmpty() || activeLabel != null || backupRunning ->
+                                buildString {
+                                    if (jobs.isNotEmpty()) append("${jobs.size} in queue")
+                                    if (activeLabel != null) {
+                                        if (isNotEmpty()) append(" · ")
+                                        append("1 active")
+                                    }
+                                    if (backupRunning) {
+                                        if (isNotEmpty()) append(" · ")
+                                        append("backup running")
+                                    }
+                                }
+                            history.isEmpty() -> "Uploads and downloads appear here"
+                            else -> "$completedCount completed · $failedCount failed"
+                        },
+                        color = driveColors().subText,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
         if (jobs.isNotEmpty()) {
             item(key = "queue-controls") {
                 GlassCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    when {
-                                        systemPaused ->
-                                            "Paused by Android time limit"
-                                        paused -> "Upload queue paused"
-                                        else -> "Upload queue (${jobs.size})"
-                                    },
-                                    color = driveColors().text,
-                                    fontWeight = FontWeight.Bold)
-                                Text(
-                                    if (systemPaused)
-                                        "Android limits background uploads to " +
-                                            "about 6 hours a day. Tap Resume " +
-                                            "to continue; the interrupted file " +
-                                            "restarts from the beginning."
-                                    else
-                                        "Uploads continue in the background " +
-                                            "with the screen off. Pause lets " +
-                                            "the current file finish, then " +
-                                            "stops. Cancel stops the current " +
-                                            "file now.",
-                                    color = driveColors().subText,
-                                    style = MaterialTheme.typography.bodySmall)
-                            }
-                            Spacer(Modifier.width(10.dp))
+                        Text(
+                            when {
+                                systemPaused ->
+                                    "Paused by Android time limit"
+                                paused -> "Upload queue paused"
+                                else -> "Upload queue (${jobs.size})"
+                            },
+                            color = driveColors().text,
+                            fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            if (systemPaused)
+                                "Android limits background uploads to " +
+                                    "about 6 hours a day. Tap Resume " +
+                                    "to continue; the interrupted file " +
+                                    "restarts from the beginning."
+                            else
+                                "Uploads continue in the background " +
+                                    "with the screen off. Pause lets " +
+                                    "the current file finish, then " +
+                                    "stops. Cancel stops the current " +
+                                    "file now.",
+                            color = driveColors().subText,
+                            style = MaterialTheme.typography.bodySmall)
+                        Spacer(Modifier.height(12.dp))
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             if (paused || systemPaused) {
-                                Button(onClick = onResume, modifier = Modifier.pressScale()) { Text("Resume") }
+                                Button(
+                                    onClick = onResume,
+                                    modifier = Modifier.weight(1f)
+                                        .heightIn(min = DesignTokens.ButtonHeightDp.dp)
+                                        .pressScale(),
+                                ) { Text("Resume") }
                             } else {
-                                Button(onClick = onPause, modifier = Modifier.pressScale()) { Text("Pause") }
+                                Button(
+                                    onClick = onPause,
+                                    modifier = Modifier.weight(1f)
+                                        .heightIn(min = DesignTokens.ButtonHeightDp.dp)
+                                        .pressScale(),
+                                ) { Text("Pause") }
                             }
-                            Spacer(Modifier.width(8.dp))
-                            Button(onClick = onCancelAll,
-                                modifier = Modifier.pressScale(),
+                            Button(
+                                onClick = onCancelAll,
+                                modifier = Modifier.weight(1f)
+                                    .heightIn(min = DesignTokens.ButtonHeightDp.dp)
+                                    .pressScale(),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = ErrorRed)) {
+                                    containerColor = ErrorRed),
+                            ) {
                                 Text("Cancel all")
                             }
                         }
@@ -4305,7 +4357,7 @@ private fun TransfersContent(
                     Column(Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(painterResource(R.drawable.ic_upload), null,
-                                tint = AccentCyan)
+                                tint = accentColor())
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
@@ -4321,7 +4373,7 @@ private fun TransfersContent(
                                     fontWeight = FontWeight.SemiBold)
                                 Text(job.displayName, color = driveColors().subText,
                                     style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 if (job.sizeBytes > 0) {
                                     Text(
                                         formatFileSize(job.sizeBytes) +
@@ -4341,7 +4393,7 @@ private fun TransfersContent(
                             if (job.state == UploadJobState.Uploading &&
                                 job.progress != null) {
                                 Text("${(job.progress * 100).toInt()}%",
-                                    color = AccentCyan, fontWeight = FontWeight.Bold)
+                                    color = accentColor(), fontWeight = FontWeight.Bold)
                             }
                             if (job.state == UploadJobState.Failed) {
                                 TextButton(onClick = { onRetryJob(job.id) }) {
@@ -4364,12 +4416,12 @@ private fun TransfersContent(
                                 LinearProgressIndicator(
                                     progress = { job.progress },
                                     modifier = Modifier.fillMaxWidth(),
-                                    color = AccentCyan,
+                                    color = accentColor(),
                                     trackColor = driveColors().chip)
                             } else {
                                 LinearProgressIndicator(
                                     modifier = Modifier.fillMaxWidth(),
-                                    color = AccentCyan,
+                                    color = accentColor(),
                                     trackColor = driveColors().chip)
                             }
                         }
@@ -4388,16 +4440,23 @@ private fun TransfersContent(
                 GlassCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(color = AccentCyan, modifier = Modifier.size(20.dp))
+                            CircularProgressIndicator(color = accentColor(), modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(12.dp))
                             Text(backupProgress ?: "Auto backup running…",
-                                color = driveColors().text, modifier = Modifier.weight(1f))
-                            Button(onClick = onStopBackup, enabled = !backupStopping,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = ErrorRed)) {
-                                Text(if (backupStopping) "Stopping…" else "Stop backup")
-                            }
+                                color = driveColors().text, modifier = Modifier.weight(1f),
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
+                        Spacer(Modifier.height(12.dp))
+                        Button(
+                            onClick = onStopBackup, enabled = !backupStopping,
+                            modifier = Modifier.fillMaxWidth()
+                                .heightIn(min = DesignTokens.ButtonHeightDp.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ErrorRed),
+                        ) {
+                            Text(if (backupStopping) "Stopping…" else "Stop backup")
+                        }
+                        Spacer(Modifier.height(8.dp))
                         Text("Stop cancels the current file now. " +
                             "Files already uploaded stay in cloud.",
                             color = driveColors().subText,
@@ -4503,9 +4562,15 @@ private fun ToolsContent(
     ) {
         Text(strings.tools, style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.ExtraBold, color = driveColors().text)
-        // MEGA-style Menu profile card (1.0.5): real Telegram name/photo
-        // when available, real storage total, no invented quota.
-        GlassCard(Modifier.fillMaxWidth()) {
+        // Menu profile card: real Telegram name/photo when available,
+        // real storage total, no invented quota.
+        Surface(
+            shape = RoundedCornerShape(DesignTokens.RadiusStorageDp.dp),
+            color = driveColors().elevated,
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp, driveColors().cardBorder),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 val photo by produceState<Bitmap?>(
                     profilePhotoPath?.let { ThumbnailCache.get("profile:$it") },
@@ -4544,48 +4609,51 @@ private fun ToolsContent(
                         ).joinToString(" · "),
                         color = driveColors().subText,
                         style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 TeleDriveLogo(size = 40.dp)
             }
         }
         GlassCard(Modifier.fillMaxWidth()) {
             Column {
-                listOf(
-                    Triple(R.drawable.ic_transfers, strings.transfers,
-                        "Uploads, downloads and backup progress") to (onOpenTransfers to accentColor()),
-                    Triple(R.drawable.ic_cloud, "Storage overview",
-                        "Totals, categories, per-folder usage") to (onOpenStorage to Color(0xFF2E9BFF)),
-                    Triple(R.drawable.ic_upload, strings.autoBackup,
-                        "Gallery, screenshots and folders, automatically") to (onOpenBackup to Color(0xFF0E9F6E)),
-                    Triple(R.drawable.ic_recent, "Recent",
-                        "Newest files first") to (onOpenRecent to Color(0xFFF5A623)),
-                    Triple(R.drawable.ic_star, "Starred",
-                        "Files you starred on this phone") to (onOpenStarred to Color(0xFFF5B921)),
-                    Triple(R.drawable.ic_download, "Offline files",
-                        "Downloads saved on this phone (Download/TG Drive)") to (onOpenDownloads to Color(0xFF0891B2)),
-                    Triple(R.drawable.ic_cloud, "Cleanup",
-                        "Duplicates and large files") to (onOpenCleanup to Color(0xFFDB2777)),
-                ).forEachIndexed { index, (item, actionTint) ->
-                    val (action, tint) = actionTint
+                val shortcuts = listOf(
+                    Triple(R.drawable.ic_transfers, MENU_SHORTCUT_LABELS[0],
+                        "Uploads, downloads and backup progress") to onOpenTransfers,
+                    Triple(R.drawable.ic_cloud, MENU_SHORTCUT_LABELS[1],
+                        "Totals, categories, per-folder usage") to onOpenStorage,
+                    Triple(R.drawable.ic_upload, MENU_SHORTCUT_LABELS[2],
+                        "Gallery, screenshots and folders, automatically") to onOpenBackup,
+                    Triple(R.drawable.ic_recent, MENU_SHORTCUT_LABELS[3],
+                        "Newest files first") to onOpenRecent,
+                    Triple(R.drawable.ic_star, MENU_SHORTCUT_LABELS[4],
+                        "Files you starred on this phone") to onOpenStarred,
+                    Triple(R.drawable.ic_download, MENU_SHORTCUT_LABELS[5],
+                        "Downloads saved on this phone (Download/TG Drive)") to onOpenDownloads,
+                    Triple(R.drawable.ic_cloud, MENU_SHORTCUT_LABELS[6],
+                        "Duplicates and large files") to onOpenCleanup,
+                )
+                shortcuts.forEachIndexed { index, (item, action) ->
                     if (index > 0) HorizontalDivider(
-                        color = driveColors().chip,
+                        color = driveColors().cardBorder,
                         modifier = Modifier.padding(start = 72.dp))
                     Row(Modifier.fillMaxWidth().clickable(onClick = action)
+                        .heightIn(min = DesignTokens.ButtonHeightDp.dp)
                         .padding(horizontal = 16.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))
-                            .background(tint.copy(alpha = 0.14f)),
+                            .background(accentColor().copy(alpha = 0.14f)),
                             contentAlignment = Alignment.Center) {
-                            Icon(painterResource(item.first), null, tint = tint,
+                            Icon(painterResource(item.first), null, tint = accentColor(),
                                 modifier = Modifier.size(24.dp))
                         }
                         Spacer(Modifier.width(13.dp))
                         Column(Modifier.weight(1f)) {
                             Text(item.second, color = driveColors().text,
-                                fontWeight = FontWeight.SemiBold)
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(item.third, color = driveColors().subText,
-                                style = MaterialTheme.typography.bodySmall)
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                         Text("›", color = driveColors().subText,
                             style = MaterialTheme.typography.titleLarge)
@@ -4610,15 +4678,19 @@ private fun ToolsContent(
                     style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(12.dp))
                 if (relabelRunning) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(color = AccentCyan,
-                            modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Text(relabelProgress ?: "Adding date labels…",
-                            color = driveColors().text,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(color = accentColor(),
+                                modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text(relabelProgress ?: "Adding date labels…",
+                                color = driveColors().text,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
                         Button(onClick = onStopRelabel, enabled = !relabelStopping,
+                            modifier = Modifier.fillMaxWidth()
+                                .heightIn(min = DesignTokens.ButtonHeightDp.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = ErrorRed)) {
                             Text(if (relabelStopping) "Stopping…" else "Stop")
@@ -4626,7 +4698,8 @@ private fun ToolsContent(
                     }
                 } else {
                     Button(onClick = onRelabel,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                        modifier = Modifier.fillMaxWidth()
+                            .heightIn(min = DesignTokens.ButtonHeightDp.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = accentColor())) {
@@ -4674,6 +4747,14 @@ private fun SettingsContent(
         Modifier.fillMaxWidth().padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        SettingsGroupLabel(SETTINGS_GROUP_TITLES[0])
+        AppearanceCard(
+            appearance = appearance,
+            onAppearance = onAppearance,
+            textSize = textSize,
+            onTextSize = onTextSize,
+        )
+        SettingsGroupLabel(SETTINGS_GROUP_TITLES[1])
         GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp)) {
                 SettingsTitle(strings.account)
@@ -4694,12 +4775,18 @@ private fun SettingsContent(
                     color = driveColors().subText,
                     style = MaterialTheme.typography.bodySmall,
                 )
-                OutlinedButton(onClick = onFindStorageChannel) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onFindStorageChannel,
+                    modifier = Modifier.fillMaxWidth()
+                        .heightIn(min = DesignTokens.ButtonHeightDp.dp),
+                ) {
                     Icon(painterResource(R.drawable.ic_search), null,
                         modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Find storage channel again")
                 }
+                Spacer(Modifier.height(8.dp))
                 Text(
                     "Folders are saved on this phone only in this version. " +
                         "Folder sync through the channel is the next phase, so folders " +
@@ -4709,29 +4796,13 @@ private fun SettingsContent(
                 )
             }
         }
+        SettingsGroupLabel(SETTINGS_GROUP_TITLES[2])
         AppLockSettingsCard(
             store = appLockStore,
             settings = appLockSettings,
             onSettingsChanged = onAppLockSettingsChanged,
         )
-        GlassCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(18.dp)) {
-                SettingsTitle(strings.textSize)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DriveTextSize.entries.forEach { size ->
-                        val selected = size == textSize
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = if (selected) accentColor() else driveColors().chip,
-                            modifier = Modifier.clickable { onTextSize(size) },
-                        ) {
-                            Text(size.name, color = if (selected) onAccentColor() else driveColors().text,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp))
-                        }
-                    }
-                }
-            }
-        }
+        SettingsGroupLabel(SETTINGS_GROUP_TITLES[3])
         GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp)) {
                 SettingsTitle("Phone storage")
@@ -4746,7 +4817,11 @@ private fun SettingsContent(
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Spacer(Modifier.height(12.dp))
-                OutlinedButton(onClick = { showClearConfirm = true }) {
+                OutlinedButton(
+                    onClick = { showClearConfirm = true },
+                    modifier = Modifier.fillMaxWidth()
+                        .heightIn(min = DesignTokens.ButtonHeightDp.dp),
+                ) {
                     Icon(painterResource(R.drawable.ic_delete), null,
                         modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
@@ -4754,12 +4829,13 @@ private fun SettingsContent(
                 }
             }
         }
-        AppearanceCard(appearance = appearance, onAppearance = onAppearance)
+        SettingsGroupLabel(SETTINGS_GROUP_TITLES[4])
         PermissionsCard(
             permissionTick = permissionTick,
             onRequestPermissions = onRequestPermissions,
         )
         LastCrashCard()
+        SettingsGroupLabel(SETTINGS_GROUP_TITLES[5])
         GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp)) {
                 SettingsTitle(strings.about)
@@ -4779,14 +4855,19 @@ private fun SettingsContent(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(14.dp))
-                OutlinedButton(onClick = onSignOut) {
+                OutlinedButton(
+                    onClick = onSignOut,
+                    modifier = Modifier.fillMaxWidth()
+                        .heightIn(min = DesignTokens.ButtonHeightDp.dp),
+                ) {
                     Text(strings.signOut, color = ErrorRed)
                 }
             }
         }
+        SettingsGroupLabel(SETTINGS_GROUP_TITLES[6])
         // Danger zone (0.9.7 kill switch), bottom of Settings.
         GlassCard(Modifier.fillMaxWidth().border(
-            1.dp, ErrorRed.copy(alpha = 0.6f), RoundedCornerShape(20.dp))) {
+            1.dp, ErrorRed.copy(alpha = 0.6f), RoundedCornerShape(DesignTokens.RadiusCardDp.dp))) {
             Column(Modifier.padding(18.dp)) {
                 Text("Danger zone", color = ErrorRed,
                     fontWeight = FontWeight.ExtraBold,
@@ -4802,6 +4883,8 @@ private fun SettingsContent(
                 Spacer(Modifier.height(12.dp))
                 Button(
                     onClick = onKillSwitch,
+                    modifier = Modifier.fillMaxWidth()
+                        .heightIn(min = DesignTokens.ButtonHeightDp.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ErrorRed, contentColor = Color.White),
                 ) { Text("Delete everything…") }
@@ -4835,30 +4918,83 @@ private fun SettingsContent(
 private fun AppearanceCard(
     appearance: AppearanceSettings,
     onAppearance: (AppearanceSettings) -> Unit,
+    textSize: DriveTextSize,
+    onTextSize: (DriveTextSize) -> Unit,
 ) {
     var hexText by remember(appearance.accentArgb) {
         mutableStateOf(formatHexColor(appearance.accentArgb))
     }
     var hexError by remember { mutableStateOf(false) }
+    val themeModes = listOf(
+        AppThemeMode.System, AppThemeMode.Light, AppThemeMode.Dark,
+    )
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp)) {
             SettingsTitle("Appearance")
             Text("Theme", color = driveColors().text, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppThemeMode.entries.forEach { mode ->
-                    val selected = appearance.themeMode == mode
+            Surface(
+                shape = RoundedCornerShape(DesignTokens.RadiusChipDp.dp),
+                color = driveColors().elevated,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp, driveColors().cardBorder),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    themeModes.forEachIndexed { index, mode ->
+                        val selected = appearance.themeMode == mode
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = if (selected) accentColor() else driveColors().chip,
+                            modifier = Modifier.weight(1f)
+                                .heightIn(min = DesignTokens.ButtonHeightDp.dp)
+                                .pressScale(0.96f)
+                                .clickable {
+                                    onAppearance(appearance.copy(themeMode = mode))
+                                },
+                        ) {
+                            Box(Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                                contentAlignment = Alignment.Center) {
+                                Text(
+                                    THEME_SELECTOR_LABELS[index],
+                                    color = if (selected) onAccentColor()
+                                        else driveColors().text,
+                                    fontWeight = if (selected) FontWeight.Bold
+                                        else FontWeight.Medium,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Text("Text size", color = driveColors().text, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DriveTextSize.entries.forEach { size ->
+                    val selected = size == textSize
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = if (selected) accentColor() else driveColors().chip,
-                        modifier = Modifier.clickable {
-                            onAppearance(appearance.copy(themeMode = mode))
-                        },
+                        modifier = Modifier.weight(1f)
+                            .heightIn(min = DesignTokens.ButtonHeightDp.dp)
+                            .clickable { onTextSize(size) },
                     ) {
-                        Text(mode.name,
-                            color = if (selected) onAccentColor() else driveColors().text,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp))
+                        Box(Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center) {
+                            Text(size.name,
+                                color = if (selected) onAccentColor() else driveColors().text,
+                                fontWeight = if (selected) FontWeight.SemiBold
+                                    else FontWeight.Medium,
+                                maxLines = 1)
+                        }
                     }
                 }
             }
@@ -4900,20 +5036,23 @@ private fun AppearanceCard(
                     value = hexText,
                     onValueChange = { hexText = it; hexError = false },
                     label = { Text("Custom color (hex)") },
-                    placeholder = { Text("#2563EB") },
+                    placeholder = { Text("#A98BFF") },
                     singleLine = true,
                     isError = hexError,
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(10.dp))
-                Button(onClick = {
-                    val parsed = parseHexColor(hexText)
-                    if (parsed == null) hexError = true
-                    else onAppearance(appearance.copy(accentArgb = parsed))
-                }) { Text("Apply") }
+                Button(
+                    onClick = {
+                        val parsed = parseHexColor(hexText)
+                        if (parsed == null) hexError = true
+                        else onAppearance(appearance.copy(accentArgb = parsed))
+                    },
+                    modifier = Modifier.heightIn(min = DesignTokens.ButtonHeightDp.dp),
+                ) { Text("Apply") }
             }
             if (hexError) {
-                Text("Enter a hex color like #2563EB.",
+                Text("Enter a hex color like #A98BFF.",
                     color = ErrorRed, style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -5048,6 +5187,17 @@ private fun SettingsTitle(text: String) {
 }
 
 @Composable
+private fun SettingsGroupLabel(text: String) {
+    Text(
+        text,
+        color = driveColors().subText,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+    )
+}
+
+@Composable
 private fun BackupScreen(
     strings: DriveStrings,
     settings: com.rafi.teledrivenext.drive.BackupSettings,
@@ -5102,7 +5252,7 @@ private fun BackupScreen(
         GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.ic_upload), null, tint = AccentCyan,
+                    Icon(painterResource(R.drawable.ic_upload), null, tint = accentColor(),
                         modifier = Modifier.size(30.dp))
                     Spacer(Modifier.width(12.dp))
                     Text(strings.autoBackup, style = MaterialTheme.typography.titleLarge,
@@ -5137,7 +5287,7 @@ private fun BackupScreen(
                             "${counts.totalFound} files found" +
                                 (counts.pending?.let { " · $it not backed up yet" } ?: "")
                     },
-                    color = AccentCyan, fontWeight = FontWeight.SemiBold,
+                    color = accentColor(), fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -5259,7 +5409,7 @@ private fun BackupScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(painterResource(R.drawable.ic_folder), null,
-                            tint = AccentCyan, modifier = Modifier.size(22.dp))
+                            tint = accentColor(), modifier = Modifier.size(22.dp))
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(tree.label, color = driveColors().text,
@@ -5405,7 +5555,7 @@ private fun StorageContent(
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(R.drawable.ic_cloud), null, tint = AccentCyan,
+                        Icon(painterResource(R.drawable.ic_cloud), null, tint = accentColor(),
                             modifier = Modifier.size(32.dp))
                         Spacer(Modifier.width(12.dp))
                         Column {
@@ -5498,7 +5648,7 @@ private fun StorageContent(
                                 color = driveColors().subText,
                                 style = MaterialTheme.typography.bodySmall)
                         }
-                        Text(formatFileSize(bytes), color = AccentCyan,
+                        Text(formatFileSize(bytes), color = accentColor(),
                             fontWeight = FontWeight.Bold)
                     }
                 }
@@ -5507,7 +5657,7 @@ private fun StorageContent(
         item(key = "root") {
             GlassCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.ic_home), null, tint = AccentCyan)
+                    Icon(painterResource(R.drawable.ic_home), null, tint = accentColor())
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("${strings.myDrive} (unfiled)", color = driveColors().text,
@@ -5517,7 +5667,7 @@ private fun StorageContent(
                             style = MaterialTheme.typography.bodySmall)
                     }
                     Text(formatFileSize(rootFiles.sumOf { it.sizeBytes }),
-                        color = AccentCyan, fontWeight = FontWeight.Bold)
+                        color = accentColor(), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -6120,7 +6270,13 @@ private fun DownloadsContent(
         modifier = Modifier.fillMaxSize(),
     ) {
         item {
-            GlassCard(Modifier.fillMaxWidth()) {
+            Surface(
+                shape = RoundedCornerShape(DesignTokens.RadiusCardDp.dp),
+                color = driveColors().elevated,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp, driveColors().cardBorder),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Column(Modifier.padding(16.dp)) {
                     Text("Downloads on this phone",
                         color = driveColors().text, fontWeight = FontWeight.Bold,
@@ -6134,13 +6290,24 @@ private fun DownloadsContent(
                         color = driveColors().subText,
                         style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { clearConfirm = true },
-                            enabled = downloads.isNotEmpty()) {
-                            Text("Clear downloads", color = ErrorRed)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = { clearConfirm = true },
+                            enabled = downloads.isNotEmpty(),
+                            modifier = Modifier.weight(1f)
+                                .heightIn(min = DesignTokens.ButtonHeightDp.dp),
+                        ) {
+                            Text("Clear downloads", color = ErrorRed, maxLines = 2)
                         }
-                        OutlinedButton(onClick = onClearCache) {
-                            Text("Clear cache")
+                        OutlinedButton(
+                            onClick = onClearCache,
+                            modifier = Modifier.weight(1f)
+                                .heightIn(min = DesignTokens.ButtonHeightDp.dp),
+                        ) {
+                            Text("Clear cache", maxLines = 2)
                         }
                     }
                 }
@@ -6160,53 +6327,60 @@ private fun DownloadsContent(
             key = { "dl-${it.messageId}" }) { record ->
             val cloud = cloudFiles.firstOrNull { it.messageId == record.messageId }
             GlassCard(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    if (cloud != null) FileThumb(cloud, 46.dp)
-                    else Icon(painterResource(R.drawable.ic_download), null,
-                        tint = AccentCyan, modifier = Modifier.size(30.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(record.name, color = driveColors().text,
-                            fontWeight = FontWeight.SemiBold, maxLines = 1,
-                            overflow = TextOverflow.MiddleEllipsis, softWrap = false)
-                        Text(
-                            "${formatFileSize(record.sizeBytes)} · " +
-                                formatWith(driveDateFormat, record.downloadedAtMs) +
-                                " · ✓ On phone",
-                            color = driveColors().subText,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Column(Modifier.padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (cloud != null) FileThumb(cloud, 46.dp)
+                        else Icon(painterResource(R.drawable.ic_download), null,
+                            tint = accentColor(), modifier = Modifier.size(30.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(record.name, color = driveColors().text,
+                                fontWeight = FontWeight.SemiBold, maxLines = 2,
+                                overflow = TextOverflow.Ellipsis)
+                            Text(
+                                "${formatFileSize(record.sizeBytes)} · " +
+                                    formatWith(driveDateFormat, record.downloadedAtMs) +
+                                    " · ✓ On phone",
+                                color = driveColors().subText,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
                     }
-                    TextButton(onClick = {
-                        runCatching {
-                            val intent = Intent(Intent.ACTION_VIEW).apply {
-                                setDataAndType(Uri.parse(record.uri),
-                                    record.mimeType)
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TextButton(onClick = {
+                            runCatching {
+                                val intent = Intent(Intent.ACTION_VIEW).apply {
+                                    setDataAndType(Uri.parse(record.uri),
+                                        record.mimeType)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                AppLockGrace.mark()
+                                context.startActivity(
+                                    Intent.createChooser(intent, record.name))
+                            }.onFailure {
+                                onMessage("No app on this phone can open ${record.name}.")
                             }
-                            AppLockGrace.mark()
-                            context.startActivity(
-                                Intent.createChooser(intent, record.name))
-                        }.onFailure {
-                            onMessage("No app on this phone can open ${record.name}.")
-                        }
-                    }) { Text("Open") }
-                    TextButton(onClick = {
-                        runCatching {
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = record.mimeType
-                                putExtra(Intent.EXTRA_STREAM, Uri.parse(record.uri))
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }) { Text("Open") }
+                        TextButton(onClick = {
+                            runCatching {
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = record.mimeType
+                                    putExtra(Intent.EXTRA_STREAM, Uri.parse(record.uri))
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                AppLockGrace.mark()
+                                context.startActivity(
+                                    Intent.createChooser(intent, record.name))
                             }
-                            AppLockGrace.mark()
-                            context.startActivity(
-                                Intent.createChooser(intent, record.name))
+                        }) { Text("Share") }
+                        IconButton(onClick = { onDeleteLocal(record) }) {
+                            Icon(painterResource(R.drawable.ic_delete),
+                                "Delete phone copy only", tint = ErrorRed)
                         }
-                    }) { Text("Share") }
-                    IconButton(onClick = { onDeleteLocal(record) }) {
-                        Icon(painterResource(R.drawable.ic_delete),
-                            "Delete phone copy only", tint = ErrorRed)
                     }
                 }
             }
@@ -6254,13 +6428,27 @@ private fun CleanupContent(
         modifier = Modifier.fillMaxSize(),
     ) {
         item {
-            Text("Duplicates (same name + size)",
-                color = driveColors().text, fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleMedium)
-            if (groups.isEmpty()) {
-                Text("No duplicates found. 🎉",
-                    color = driveColors().subText,
-                    style = MaterialTheme.typography.bodyMedium)
+            Surface(
+                shape = RoundedCornerShape(DesignTokens.RadiusCardDp.dp),
+                color = driveColors().elevated,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp, driveColors().cardBorder),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Cleanup",
+                        color = driveColors().text, fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.height(4.dp))
+                    Text("Duplicates (same name + size)",
+                        color = driveColors().text, fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium)
+                    if (groups.isEmpty()) {
+                        Text("No duplicates found.",
+                            color = driveColors().subText,
+                            style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
             }
         }
         items(groups, key = { "dup-${it.first().messageId}" }) { group ->
