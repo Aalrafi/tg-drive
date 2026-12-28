@@ -93,8 +93,6 @@ class TelegramAuthViewModel(application: Application) : AndroidViewModel(applica
     private val driveSettings = DriveSettings(application)
     private val _textSize = MutableStateFlow(driveSettings.loadTextSize())
     val textSize: StateFlow<DriveTextSize> = _textSize.asStateFlow()
-    private val _language = MutableStateFlow(driveSettings.loadLanguage())
-    val language: StateFlow<DriveLanguage> = _language.asStateFlow()
     private val _localMessage = MutableStateFlow<String?>(null)
     val localMessage: StateFlow<String?> = _localMessage.asStateFlow()
 
@@ -1060,11 +1058,6 @@ _localMessage.value = "Now in ${channel.displayName}."
     fun setTextSize(size: DriveTextSize) {
         _textSize.value = size
         driveSettings.saveTextSize(size)
-    }
-
-    fun setLanguage(language: DriveLanguage) {
-        _language.value = language
-        driveSettings.saveLanguage(language)
     }
 
     fun setSort(sort: DriveSort) {

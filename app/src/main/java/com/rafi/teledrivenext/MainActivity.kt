@@ -84,7 +84,6 @@ import com.rafi.teledrivenext.security.AppLockGrace
 import com.rafi.teledrivenext.security.CrashCapture
 import com.rafi.teledrivenext.security.AppLockStore
 import com.rafi.teledrivenext.security.shouldLock
-import com.rafi.teledrivenext.auth.DriveLanguage
 import com.rafi.teledrivenext.auth.DriveTextSize
 import com.rafi.teledrivenext.drive.resolvedAccentArgb
 import com.rafi.teledrivenext.drive.useDarkOnAccent
@@ -101,9 +100,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-internal val MidnightNavy = Color(0xFF0B1733)
-internal val PrimaryBlue = Color(0xFF2563EB)
-internal val AccentCyan = Color(0xFF0891B2)
 internal val AccentPurple = Color(0xFFA98BFF)
 internal val SuccessGreen = Color(0xFF0E9F6E)
 
