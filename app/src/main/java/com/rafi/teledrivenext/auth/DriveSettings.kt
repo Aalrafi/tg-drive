@@ -13,8 +13,6 @@ enum class DriveTextSize(val scale: Float) {
     Large(1.15f),
 }
 
-enum class DriveLanguage { English, Bangla }
-
 /** Small persisted UI settings, inspired by common TeleDrive customization ideas. */
 class DriveSettings(context: Context) {
     private val prefs = context.applicationContext
@@ -26,14 +24,6 @@ class DriveSettings(context: Context) {
 
     fun saveTextSize(size: DriveTextSize) {
         prefs.edit().putString("text_size", size.name).apply()
-    }
-
-    fun loadLanguage(): DriveLanguage =
-        runCatching { DriveLanguage.valueOf(prefs.getString("language", null) ?: "") }
-            .getOrDefault(DriveLanguage.English)
-
-    fun saveLanguage(language: DriveLanguage) {
-        prefs.edit().putString("language", language.name).apply()
     }
 
     fun loadSort(): DriveSort =

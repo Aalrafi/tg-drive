@@ -83,9 +83,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -108,13 +105,11 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -136,7 +131,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import com.rafi.teledrivenext.auth.DriveLanguage
 import com.rafi.teledrivenext.auth.DriveTextSize
 import com.rafi.teledrivenext.auth.TelegramAuthViewModel
 import com.rafi.teledrivenext.core.telegram.DriveFile
@@ -304,26 +298,26 @@ private enum class DownloadAction { Open, Share, DownloadOnly }
 
 private data class DriveStrings(
     val myDrive: String, val home: String, val files: String, val transfers: String,
-    val shared: String, val settings: String, val searchHint: String, val newItem: String,
+    val settings: String, val searchHint: String, val newItem: String,
     val uploadFile: String, val uploadMedia: String, val newFolder: String,
-    val signOut: String, val textSize: String, val language: String, val refresh: String,
+    val signOut: String, val textSize: String, val refresh: String,
     val setupTitle: String, val searching: String, val noneFound: String,
     val createChannel: String, val useChannel: String, val emptyFiles: String,
     val delete: String, val cancel: String, val storageReady: String,
     val loadingFiles: String, val retry: String, val recent: String, val open: String,
     val download: String, val share: String, val moveTo: String, val rename: String,
     val folderName: String, val create: String, val save: String, val items: String,
-    val noTransfers: String, val transferHistory: String, val sharedTitle: String,
-    val sharedBody: String, val account: String, val storage: String, val about: String,
+    val noTransfers: String, val transferHistory: String, val account: String,
+    val storage: String, val about: String,
     val autoBackup: String, val sortBy: String, val tools: String,
 )
 
 private fun driveStrings(): DriveStrings = DriveStrings(
         myDrive = "Cloud drive", home = "Home", files = "Cloud drive", transfers = "Transfers",
-        shared = "Shared", settings = "Settings", searchHint = "Search in TG Drive",
+        settings = "Settings", searchHint = "Search in TG Drive",
         newItem = "New", uploadFile = "Upload file", uploadMedia = "Upload photo / video",
         newFolder = "New folder", signOut = "Sign out", textSize = "Text size",
-        language = "Language", refresh = "Refresh", setupTitle = "Set up private storage",
+        refresh = "Refresh", setupTitle = "Set up private storage",
         searching = "Looking for your private storage channel…",
         noneFound = "No private storage channel was found in this account. TG Drive looks for \"TeleDrive Next Storage\" and \"TG Drive Storage\".",
         createChannel = "Create private storage channel", useChannel = "Use this channel",
@@ -333,11 +327,7 @@ private fun driveStrings(): DriveStrings = DriveStrings(
         open = "Open", download = "Download", share = "Share", moveTo = "Move to folder",
         rename = "Rename", folderName = "Folder name", create = "Create", save = "Save",
         items = "items", noTransfers = "No transfers yet. Uploads and downloads will appear here.",
-        transferHistory = "Recent transfers", sharedTitle = "Sharing is not built yet",
-        sharedBody = "Files live in your private Telegram channel, which has no public link. " +
-            "Real sharing needs a managed link system with expiry and revoke controls, " +
-            "so TG Drive does not pretend private-channel messages are share links. " +
-            "You can still use Share on a file to send a downloaded copy through another app.",
+        transferHistory = "Recent transfers",
         account = "Account", storage = "Storage", about = "About", autoBackup = "Auto backup",
         sortBy = "Sort by", tools = "Menu",
     )
@@ -707,7 +697,6 @@ internal fun DriveScreen(
     val localMessage by viewModel.localMessage.collectAsState()
     val downloaded by viewModel.downloadedFile.collectAsState()
     val textSize by viewModel.textSize.collectAsState()
-    val language by viewModel.language.collectAsState()
     val sort by viewModel.sort.collectAsState()
     val gridView by viewModel.gridView.collectAsState()
     val folderState by viewModel.folderState.collectAsState()
@@ -716,14 +705,9 @@ internal fun DriveScreen(
     val backupRunning by viewModel.backupRunning.collectAsState()
     val backupStopping by viewModel.backupStopping.collectAsState()
     val relabelRunning by viewModel.relabelRunning.collectAsState()
-    val relabelProgress by viewModel.relabelProgress.collectAsState()
     val relabelStopping by viewModel.relabelStopping.collectAsState()
-    val backupProgress by viewModel.backupProgress.collectAsState()
-    val backupCounts by viewModel.backupCounts.collectAsState()
-    val backupCounting by viewModel.backupCounting.collectAsState()
     val cacheSize by viewModel.cacheSizeBytes.collectAsState()
     val downloads by viewModel.downloads.collectAsState()
-    val uploadJobs by viewModel.uploadJobs.collectAsState()
     val killSwitchProgress by viewModel.killSwitchProgress.collectAsState()
     val rediscovery by viewModel.rediscovery.collectAsState()
     val channelRegistry by viewModel.channelRegistry.collectAsState()
@@ -1095,14 +1079,9 @@ internal fun DriveScreen(
                     galleryKind != null -> PhoneGalleryContent(
                         kind = galleryKind!!,
                         permissionTick = permissionTick,
+                        viewModel = viewModel,
                         cloudNameSizes = remember(files) {
                             files.mapTo(mutableSetOf()) { it.name to it.sizeBytes }
-                        },
-                        uploadingNameSizes = remember(uploadJobs) {
-                            uploadJobs.filter {
-                                it.state == com.rafi.teledrivenext.drive.UploadJobState.Queued ||
-                                    it.state == com.rafi.teledrivenext.drive.UploadJobState.Uploading
-                            }.mapTo(mutableSetOf()) { it.displayName to it.sizeBytes }
                         },
                         onRequestPermission = { requestPermissions(listOf(it)) },
                         onUpload = { uris ->
@@ -1193,11 +1172,9 @@ internal fun DriveScreen(
                     )
                     showBackup -> BackupScreen(
                         strings = strings,
+                        viewModel = viewModel,
                         settings = backupSettings,
                         running = backupRunning,
-                        progress = backupProgress,
-                        counts = backupCounts,
-                        counting = backupCounting,
                         permissionTick = permissionTick,
                         onRefreshCounts = {
                             viewModel.refreshBackupCounts(readySetup?.chatId)
@@ -1343,7 +1320,6 @@ internal fun DriveScreen(
                             DriveTab.Transfers -> TransfersTab(
                                 strings = strings, viewModel = viewModel,
                                 backupRunning = backupRunning,
-                                backupProgress = backupProgress,
                                 backupStopping = backupStopping,
                                 onStopBackup = viewModel::stopBackup,
                             )
@@ -1364,8 +1340,8 @@ internal fun DriveScreen(
                                     view = DriveView.Main; viewModel.refreshDownloads(); showDownloads = true
                                 },
                                 onOpenCleanup = { view = DriveView.Main; showCleanup = true },
+                                viewModel = viewModel,
                                 relabelRunning = relabelRunning,
-                                relabelProgress = relabelProgress,
                                 relabelStopping = relabelStopping,
                                 onRelabel = viewModel::runRelabel,
                                 onStopRelabel = viewModel::stopRelabel,
@@ -1373,13 +1349,12 @@ internal fun DriveScreen(
                                 SettingsContent(
                                 strings = strings, accountName = account?.displayName,
                                 username = account?.username, storageTitle = readySetup.title,
-                                textSize = textSize, language = language,
+                                textSize = textSize,
                                 cacheSizeBytes = cacheSize,
                                 downloadedBytes = downloads.sumOf { it.sizeBytes },
                                 cloudBytes = files.sumOf { it.sizeBytes },
                                 fileCount = files.size,
                                         onTextSize = viewModel::setTextSize,
-                                onLanguage = viewModel::setLanguage,
                                 onOpenBackup = { showBackup = true },
                                 onOpenStorage = { showStorage = true },
                                 onClearCache = { viewModel.clearCache() },
@@ -1471,17 +1446,16 @@ internal fun DriveScreen(
                             if (readySetup != null) {
                                 Box(
                                     Modifier.clip(RoundedCornerShape(14.dp))
-                                        .background(Brush.horizontalGradient(
-                                            listOf(accentColor(), AccentPurple)))
+                                        .background(accentColor())
                                         .pressScale()
                                         .clickable { showNewSheet = true }
                                         .padding(horizontal = 18.dp, vertical = 11.dp),
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(painterResource(R.drawable.ic_plus), null,
-                                            tint = Color.White, modifier = Modifier.size(18.dp))
+                                            tint = onAccentColor(), modifier = Modifier.size(18.dp))
                                         Spacer(Modifier.width(6.dp))
-                                        Text(strings.newItem, color = Color.White,
+                                        Text(strings.newItem, color = onAccentColor(),
                                             fontWeight = FontWeight.Bold)
                                     }
                                 }
@@ -1699,7 +1673,7 @@ internal fun DriveScreen(
                         label = "fabIcon")
                     Surface(
                         shape = CircleShape, color = Color.Transparent,
-                        shadowElevation = 16.dp,
+                        shadowElevation = DesignTokens.ElevationNavDp.dp,
                         modifier = Modifier.size(60.dp)
                             .then(if (fabVisible) Modifier
                                 else Modifier.blockTouches())
@@ -1809,7 +1783,7 @@ internal fun DriveScreen(
             Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                 Text(strings.newItem, style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface)
+                    color = driveColors().text)
                 if (activeChannel != null) {
                     Text(
                         "Uploads go to your private storage channel.",
@@ -2550,12 +2524,13 @@ private fun TransferBanner(
 @Composable
 private fun TransfersTab(
     strings: DriveStrings, viewModel: TelegramAuthViewModel,
-    backupRunning: Boolean, backupProgress: String?,
+    backupRunning: Boolean,
     backupStopping: Boolean = false, onStopBackup: () -> Unit = {},
 ) {
     val transfer by viewModel.transfer.collectAsState()
     val history by viewModel.transferHistory.collectAsState()
     val jobs by viewModel.uploadJobs.collectAsState()
+    val backupProgress by viewModel.backupProgress.collectAsState()
     val paused by viewModel.uploadsPaused.collectAsState()
     val systemPaused by viewModel.uploadsSystemPaused.collectAsState()
     TransfersContent(
@@ -2582,10 +2557,7 @@ private fun TransfersTab(
     )
 }
 
-/**
- * Liquid-Glass surface: translucent layered gradient, specular top edge,
- * bright-to-faint border and soft shadow. (Layered brushes, not real blur.)
- */
+/** Flat rounded card: theme surface, subtle border, no gradient or glass wash. */
 @Composable
 private fun GlassCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val colors = driveColors()
@@ -2618,8 +2590,7 @@ private fun ErrorBanner(message: String, onDismiss: () -> Unit) {
 
 @Composable
 private fun NoticeBanner(message: String, onDismiss: () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor =
-        if (driveColors().light) Color(0xFFE6F4EA) else Color(0xFF0C2B26)),
+    Card(colors = CardDefaults.cardColors(containerColor = driveColors().elevated),
         shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -2719,7 +2690,7 @@ private fun SheetItem(iconRes: Int, label: String, onClick: () -> Unit) {
             }
         }
         Spacer(Modifier.width(14.dp))
-        Text(label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall)
+        Text(label, color = driveColors().text, style = MaterialTheme.typography.titleSmall)
     }
 }
 
@@ -3088,7 +3059,7 @@ private fun FileThumb(
                     RoundedCornerShape(14.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Image(thumbnail.asImageBitmap(), file.name,
+            Image(remember(thumbnail) { thumbnail.asImageBitmap() }, file.name,
                 Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             if (kind == FileKind.Video) {
                 Box(
@@ -3411,13 +3382,11 @@ private fun FolderGridCard(
                 contentAlignment = Alignment.Center,
             ) {
                 if (cover != null) {
-                    Image(cover.asImageBitmap(), folder.name,
+                    Image(remember(cover) { cover.asImageBitmap() }, folder.name,
                         Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     Box(
                         Modifier.fillMaxSize().background(
-                            Brush.verticalGradient(
-                                listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)),
-                            ),
+                            Color.Black.copy(alpha = 0.28f),
                         ),
                     )
                 } else {
@@ -4477,11 +4446,13 @@ private fun ToolsContent(
     onOpenTransfers: () -> Unit = {},
     onOpenRecent: () -> Unit, onOpenStarred: () -> Unit, onOpenMedia: () -> Unit,
     onOpenDownloads: () -> Unit = {}, onOpenCleanup: () -> Unit = {},
-    relabelRunning: Boolean = false, relabelProgress: String? = null,
+    viewModel: TelegramAuthViewModel,
+    relabelRunning: Boolean = false,
     relabelStopping: Boolean = false,
     onRelabel: () -> Unit = {}, onStopRelabel: () -> Unit = {},
     settings: @Composable () -> Unit,
 ) {
+    val relabelProgress by viewModel.relabelProgress.collectAsState()
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(bottom = DRIVE_LIST_BOTTOM_PADDING_DP.dp),
@@ -4653,9 +4624,9 @@ private fun ToolsContent(
 @Composable
 private fun SettingsContent(
     strings: DriveStrings, accountName: String?, username: String?,
-    storageTitle: String, textSize: DriveTextSize, language: DriveLanguage,
+    storageTitle: String, textSize: DriveTextSize,
     cacheSizeBytes: Long, downloadedBytes: Long, cloudBytes: Long, fileCount: Int,
-    onTextSize: (DriveTextSize) -> Unit, onLanguage: (DriveLanguage) -> Unit,
+    onTextSize: (DriveTextSize) -> Unit,
     onOpenBackup: () -> Unit, onOpenStorage: () -> Unit, onClearCache: () -> Unit, onSignOut: () -> Unit,
     appLockStore: AppLockStore, appLockSettings: AppLockSettings,
     onAppLockSettingsChanged: () -> Unit,
@@ -4732,7 +4703,6 @@ private fun SettingsContent(
         SettingsGroupLabel(SETTINGS_GROUP_TITLES[3])
         GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp)) {
-                SettingsTitle("Phone storage")
                 Text("App cache: ${formatFileSize(cacheSizeBytes)}",
                     color = driveColors().text, fontWeight = FontWeight.SemiBold)
                 Text(
@@ -4765,7 +4735,6 @@ private fun SettingsContent(
         SettingsGroupLabel(SETTINGS_GROUP_TITLES[5])
         GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp)) {
-                SettingsTitle(strings.about)
                 Text(
                     "TG Drive " + com.rafi.teledrivenext.BuildConfig.VERSION_NAME +
                         " · Unofficial third-party app using the " +
@@ -4857,7 +4826,6 @@ private fun AppearanceCard(
     )
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp)) {
-            SettingsTitle("Appearance")
             Text("Theme", color = driveColors().text, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Surface(
@@ -5003,7 +4971,6 @@ private fun PermissionsCard(
     }
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp)) {
-            SettingsTitle("Permissions")
             Text(
                 "Upload pickers and the auto-backup folder work without any " +
                     "permission. Media permissions only help TG Drive find " +
@@ -5127,10 +5094,9 @@ private fun SettingsGroupLabel(text: String) {
 @Composable
 private fun BackupScreen(
     strings: DriveStrings,
+    viewModel: TelegramAuthViewModel,
     settings: com.rafi.teledrivenext.drive.BackupSettings,
-    running: Boolean, progress: String?,
-    counts: com.rafi.teledrivenext.drive.BackupSourceCounts?,
-    counting: Boolean,
+    running: Boolean,
     permissionTick: Int,
     onRefreshCounts: () -> Unit,
     onChooseFolder: () -> Unit,
@@ -5145,6 +5111,10 @@ private fun BackupScreen(
     onWifiOnly: (Boolean) -> Unit, onRunNow: () -> Unit,
     stopping: Boolean = false, onStop: () -> Unit = {},
 ) {
+    val progress by viewModel.backupProgress.collectAsState()
+    val countsState by viewModel.backupCounts.collectAsState()
+    val counts = countsState
+    val counting by viewModel.backupCounting.collectAsState()
     val context = LocalContext.current
     fun granted(kind: PhoneMediaKind): Boolean =
         phoneMediaAccessGranted(kind, Build.VERSION.SDK_INT) { permission ->
@@ -5721,14 +5691,21 @@ private fun rememberPhoneThumbnail(kind: PhoneMediaKind, item: PhoneMediaItem): 
 private fun PhoneGalleryContent(
     kind: PhoneMediaKind,
     permissionTick: Int,
+    viewModel: TelegramAuthViewModel,
     cloudNameSizes: Set<Pair<String, Long>>,
-    uploadingNameSizes: Set<Pair<String, Long>> = emptySet(),
     onRequestPermission: (String) -> Unit,
     onUpload: (List<Uri>) -> Unit,
     onOpenCloud: () -> Unit,
     onMessage: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val uploadJobs by viewModel.uploadJobs.collectAsState()
+    val uploadingNameSizes = remember(uploadJobs) {
+        uploadJobs.filter {
+            it.state == com.rafi.teledrivenext.drive.UploadJobState.Queued ||
+                it.state == com.rafi.teledrivenext.drive.UploadJobState.Uploading
+        }.mapTo(mutableSetOf()) { it.displayName to it.sizeBytes }
+    }
     val granted = remember(kind, permissionTick) {
         phoneMediaAccessGranted(kind, Build.VERSION.SDK_INT) { permission ->
             ContextCompat.checkSelfPermission(context, permission) ==
