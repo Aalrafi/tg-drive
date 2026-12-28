@@ -30,6 +30,11 @@ object DesignTokens {
     const val LightBorder: Long = 0xFFE4DFF0
     const val LightChip: Long = 0xFFEDE8F6
 
+    const val LightErrorText: Long = 0xFFB4232E
+    const val DarkErrorText: Long = 0xFFFFD7DC
+    const val LightErrorSurface: Long = 0xFFFDECEC
+    const val DarkErrorSurface: Long = 0xFF3A1420
+
     const val RadiusCardDp: Int = 20
     const val RadiusStorageDp: Int = 24
     const val RadiusSearchDp: Int = 28
@@ -62,4 +67,6 @@ object DesignTokens {
     fun border(dark: Boolean): Long = if (dark) DarkBorder else LightBorder
     fun chip(dark: Boolean): Long = if (dark) DarkChip else LightChip
     fun defaultAccent(dark: Boolean): Long = if (dark) DarkAccent else LightAccent
+    fun errorText(dark: Boolean): Long = if (dark) DarkErrorText else LightErrorText
+    fun errorSurface(dark: Boolean): Long = if (dark) DarkErrorSurface else LightErrorSurface
 }
