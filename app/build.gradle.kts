@@ -86,6 +86,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:model"))
     implementation(project(":core:telegram"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

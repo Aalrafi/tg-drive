@@ -31,4 +31,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "TeleDriveNext"
 include(":app")
+include(":core:model")
 include(":core:telegram")

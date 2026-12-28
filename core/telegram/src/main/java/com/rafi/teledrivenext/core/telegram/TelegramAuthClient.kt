@@ -1212,9 +1212,10 @@ class TelegramAuthClient(
     }
 
     fun downloadDriveFile(file: DriveFile) {
-        if (file.isDownloaded && !file.localPath.isNullOrBlank()) {
+        val localPath = file.localPath
+        if (file.isDownloaded && !localPath.isNullOrBlank()) {
             _downloadedFile.value = DownloadedDriveFile(
-                file.fileId, file.name, file.mimeType, file.localPath,
+                file.fileId, file.name, file.mimeType, localPath,
                 file.messageId, file.chatId,
             )
             return
@@ -1240,7 +1241,8 @@ class TelegramAuthClient(
      * (downloadedFile) must not fire. Returns null on failure.
      */
     suspend fun downloadFileAwait(file: DriveFile): String? {
-        if (file.isDownloaded && !file.localPath.isNullOrBlank()) return file.localPath
+        val localPath = file.localPath
+        if (file.isDownloaded && !localPath.isNullOrBlank()) return localPath
         val activeClient = client ?: return null
         val deferred = CompletableDeferred<String?>()
         synchronized(downloadWaiters) { downloadWaiters[file.fileId] = deferred; awaitDownloadIds += file.fileId }

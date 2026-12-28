@@ -60,6 +60,7 @@ tasks.register("checkTdlibNativeLibs") {
 tasks.named("preBuild").configure { dependsOn("checkTdlibNativeLibs") }
 
 dependencies {
+    api(project(":core:model"))
     api(libs.androidx.annotation)
     api(libs.kotlinx.coroutines.android)
 

@@ -23,6 +23,8 @@ Never share your `api_hash`, OTP, or Telegram password with anyone.
 - Downloads saved once to `Download/TG Drive`, "On phone" badges
 - App lock: fingerprint first, PIN behind "Use PIN"
 - Light/dark themes, colour options
+- Shared JVM drive model (`:core:model`) for later web / iPhone / Mac clients.
+  See `docs/PLATFORM_PREP.md`.
 
 ## Build
 
