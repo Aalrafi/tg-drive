@@ -257,12 +257,63 @@ class TelegramAuthClient(
             is TdApi.UpdateMessageSendSucceeded -> handleSendSucceeded(update)
             is TdApi.UpdateMessageSendFailed -> handleSendFailed(update)
             is TdApi.UpdateNewMessage -> {
-                if (update.message.chatId == storageChatId) refreshDriveFiles()
+                if (update.message.chatId == storageChatId) applyIncomingMessage(update.message)
             }
             is TdApi.UpdateDeleteMessages -> {
-                if (update.chatId == storageChatId && update.isPermanent) refreshDriveFiles()
+                if (update.chatId == storageChatId && update.isPermanent) {
+                    applyDeletedMessages(update.messageIds.toList())
+                }
+            }
+            is TdApi.UpdateMessageContent -> {
+                if (update.chatId == storageChatId) {
+                    applyCaptionUpdate(update.messageId, captionFromContent(update.newContent))
+                }
             }
         }
+    }
+
+    /** Keep the in-memory list in sync without a full channel re-list. */
+    private fun publishDriveFiles(files: List<DriveFile>) {
+        val chatId = storageChatId ?: return
+        _driveFiles.value = files
+        _channelStats.value = _channelStats.value +
+            (chatId to ChannelFileStats.of(chatId, files))
+        // A full refresh that started earlier must not overwrite this change.
+        if (refreshInFlight) refreshPending = true
+    }
+
+    private fun applyIncomingMessage(message: TdApi.Message) {
+        val chatId = storageChatId ?: return
+        val mapped = driveFileFromMessage(message, chatId)
+        if (mapped == null) return
+        if (_driveFiles.value.isEmpty() && _filesLoading.value) {
+            refreshDriveFiles()
+            return
+        }
+        publishDriveFiles(upsertDriveFile(_driveFiles.value, mapped))
+    }
+
+    private fun applyDeletedMessages(messageIds: List<Long>) {
+        if (_driveFiles.value.isEmpty()) {
+            refreshDriveFiles()
+            return
+        }
+        publishDriveFiles(removeDriveFileIds(_driveFiles.value, messageIds))
+    }
+
+    private fun applyCaptionUpdate(messageId: Long, caption: String?) {
+        if (_driveFiles.value.none { it.messageId == messageId }) return
+        publishDriveFiles(patchDriveFileCaption(_driveFiles.value, messageId, caption))
+    }
+
+    private fun applyDownloadState(messageId: Long, localPath: String?, downloaded: Boolean) {
+        if (_driveFiles.value.none { it.messageId == messageId }) {
+            refreshDriveFiles()
+            return
+        }
+        publishDriveFiles(
+            patchDriveFileDownload(_driveFiles.value, messageId, localPath, downloaded),
+        )
     }
 
     @Volatile private var lastTransferEmitMillis = 0L
@@ -320,7 +371,7 @@ class TelegramAuthClient(
                     messageId = driveFile.messageId,
                     chatId = driveFile.chatId,
                 )
-                refreshDriveFiles()
+                applyDownloadState(driveFile.messageId, file.local.path, downloaded = true)
             }
         }
     }
@@ -334,8 +385,14 @@ class TelegramAuthClient(
         recordTransfer("Uploaded", name, isUpload = true, success = true)
         synchronized(uploadWaiters) { uploadWaiters.remove(update.oldMessageId) }
             ?.complete(update.message.id)
-        if (uploadChatId == storageChatId) refreshDriveFiles()
-        else refreshChannelStats(listOf(uploadChatId))
+        if (uploadChatId == storageChatId) {
+            val mapped = driveFileFromMessage(update.message, uploadChatId)
+            if (mapped != null) {
+                publishDriveFiles(replaceDriveFileId(_driveFiles.value, update.oldMessageId, mapped))
+            } else {
+                refreshDriveFiles()
+            }
+        } else refreshChannelStats(listOf(uploadChatId))
     }
 
     private fun handleSendFailed(update: TdApi.UpdateMessageSendFailed) {
@@ -347,7 +404,9 @@ class TelegramAuthClient(
         recordTransfer("Upload failed", name, isUpload = true, success = false)
         synchronized(uploadWaiters) { uploadWaiters.remove(update.oldMessageId) }
             ?.complete(null)
-        if (uploadChatId == storageChatId) refreshDriveFiles()
+        if (uploadChatId == storageChatId) {
+            publishDriveFiles(removeDriveFileIds(_driveFiles.value, listOf(update.oldMessageId)))
+        }
     }
 
     // ---- Storage channel setup ----
@@ -701,17 +760,25 @@ class TelegramAuthClient(
 
     @Volatile private var refreshToken = 0
     @Volatile private var refreshPending = false
+    @Volatile private var refreshInFlight = false
 
     fun refreshDriveFiles() {
         val chatId = storageChatId ?: return
         if (client == null) return
-        if (_filesLoading.value) { refreshPending = true; return }
-        _filesLoading.value = true
+        if (refreshInFlight) { refreshPending = true; return }
+        refreshInFlight = true
+        // Keep the current list on screen while a refresh runs. Only the
+        // first empty load should flip the loading flag and recompose lists.
+        if (_driveFiles.value.isEmpty()) _filesLoading.value = true
         _filesError.value = null
         val token = ++refreshToken
         fetchChannelDocuments(chatId) { result ->
             // Ignore stale results after a channel switch.
-            if (token != refreshToken || storageChatId != chatId) return@fetchChannelDocuments
+            if (token != refreshToken || storageChatId != chatId) {
+                refreshInFlight = false
+                return@fetchChannelDocuments
+            }
+            refreshInFlight = false
             _filesLoading.value = false
             if (refreshPending) { refreshPending = false; refreshDriveFiles() }
             result.fold(
@@ -1199,7 +1266,7 @@ class TelegramAuthClient(
             when (result) {
                 is TdApi.Ok -> {
                     _storageStatus.value = "Removed download of ${file.name}. Cloud copy kept."
-                    refreshDriveFiles()
+                    applyDownloadState(file.messageId, localPath = null, downloaded = false)
                 }
                 is TdApi.Error -> reportTdError(result)
             }
@@ -1226,7 +1293,7 @@ class TelegramAuthClient(
             when (result) {
                 is TdApi.Ok -> {
                     _storageStatus.value = "Deleted ${file.name}"
-                    if (chatId == storageChatId) refreshDriveFiles()
+                    if (chatId == storageChatId) applyDeletedMessages(listOf(file.messageId))
                     else refreshChannelStats(listOf(chatId))
                 }
                 is TdApi.Error -> reportTdError(result)
