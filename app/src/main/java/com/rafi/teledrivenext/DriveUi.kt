@@ -230,53 +230,38 @@ private enum class DriveTab { Home, Files, Transfers, Tools }
 private enum class DriveView { Main, Recent, Starred, Media }
 
 /**
- * 0.7.0 palette (Rafi spec): blue #2563EB, purple #5145CD, navy #0B1733,
- * sidebar #111827, cyan #06B6D4, light workspace #F8FAFC, white cards.
- * Mobile = dark navy; wide (>=840dp) = dark sidebar + light workspace.
- * Brushes are static (allocated once) for performance.
+ * Step 3 Phase 1 surfaces from [DesignTokens]. Solid fills, subtle
+ * borders, no gradient/glass wash. Accent stays on selection and actions.
  */
 private data class DriveColors(
-    val text: Color, val subText: Color, val cardFill: Brush,
-    val cardBorder: Brush, val chip: Color, val light: Boolean,
+    val text: Color, val subText: Color, val canvas: Color,
+    val surface: Color, val elevated: Color, val cardFill: Color,
+    val cardBorder: Color, val chip: Color, val light: Boolean,
 )
 
-/** Blend two colours (f=0 -> a, f=1 -> b); used for accent-tinted glass. */
-private fun mixColor(a: Color, b: Color, f: Float): Color = Color(
-    red = a.red + (b.red - a.red) * f,
-    green = a.green + (b.green - a.green) * f,
-    blue = a.blue + (b.blue - a.blue) * f,
-    alpha = 1f,
+private fun darkDriveColors() = DriveColors(
+    text = Color(DesignTokens.DarkText),
+    subText = Color(DesignTokens.DarkTextSecondary),
+    canvas = Color(DesignTokens.DarkBg),
+    surface = Color(DesignTokens.DarkSurface),
+    elevated = Color(DesignTokens.DarkElevated),
+    cardFill = Color(DesignTokens.DarkSurface),
+    cardBorder = Color(DesignTokens.DarkBorder),
+    chip = Color(DesignTokens.DarkChip),
+    light = false,
 )
-
-/**
- * Purple liquid-glass surfaces (0.9.2, Design 2): translucent layered
- * gradient tinted by the user's chosen accent colour, specular border.
- * Changing Appearance colour re-tints the glass; purple is the default.
- */
-// 1.0.0 design tokens. Light = clean silver (white cards, hairline
-// borders, ink text, accent used sparingly). Dark = near-black with a
-// whisper of the accent, no purple-gradient wash (unslop pass).
-private fun darkDriveColors(accent: Color) = DriveColors(
-    text = Color(0xFFF4F5F8), subText = Color(0xFFA8ADB8),
-    cardFill = Brush.verticalGradient(listOf(
-        mixColor(Color(0xFF1A1C24), accent, 0.05f),
-        Color(0xFF14161D),
-    )),
-    cardBorder = Brush.linearGradient(listOf(
-        Color.White.copy(alpha = 0.12f),
-        Color.White.copy(alpha = 0.04f),
-    )),
-    chip = Color.White.copy(alpha = 0.08f), light = false,
+private fun lightDriveColors() = DriveColors(
+    text = Color(DesignTokens.LightText),
+    subText = Color(DesignTokens.LightTextSecondary),
+    canvas = Color(DesignTokens.LightBg),
+    surface = Color(DesignTokens.LightSurface),
+    elevated = Color(DesignTokens.LightElevated),
+    cardFill = Color(DesignTokens.LightSurface),
+    cardBorder = Color(DesignTokens.LightBorder),
+    chip = Color(DesignTokens.LightChip),
+    light = true,
 )
-private fun lightDriveColors(accent: Color) = DriveColors(
-    text = Color(0xFF111318), subText = Color(0xFF5F6775),
-    cardFill = Brush.verticalGradient(listOf(
-        Color.White, mixColor(Color.White, accent, 0.025f))),
-    cardBorder = Brush.linearGradient(listOf(
-        Color(0xFFE4E7EC), Color(0xFFDDE1E8))),
-    chip = Color(0xFFEEF1F5), light = true,
-)
-private val LocalDriveColors = staticCompositionLocalOf { lightDriveColors(Color(0xFF7C5CFF)) }
+private val LocalDriveColors = staticCompositionLocalOf { lightDriveColors() }
 
 @Composable
 private fun driveColors(): DriveColors = LocalDriveColors.current
@@ -950,17 +935,8 @@ internal fun DriveScreen(
         viewModel.downloadDriveFile(file)
     }
 
-    val accentForBg = accentColor()
     val appDark = LocalAppDark.current
-    val backgroundBrush = remember(accentForBg, appDark) {
-        if (appDark) Brush.verticalGradient(listOf(
-            mixColor(Color(0xFF101218), accentForBg, 0.06f),
-            Color(0xFF0C0D12),
-        )) else Brush.verticalGradient(listOf(
-            Color(0xFFF8F9FB),
-            mixColor(Color(0xFFF3F5F8), accentForBg, 0.03f),
-        ))
-    }
+    val canvasColor = if (appDark) Color(DesignTokens.DarkBg) else Color(DesignTokens.LightBg)
 
     fun selectDestination(destination: String) {
         // 1.0.1: every tab/destination tap clears ALL subpages first.
@@ -1428,11 +1404,10 @@ internal fun DriveScreen(
         }
     }
 
-    val accentNow = accentColor()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = isWideLayout(maxWidth.value.toInt())
-        val driveColorsNow = remember(appDark, accentNow) {
-            if (appDark) darkDriveColors(accentNow) else lightDriveColors(accentNow)
+        val driveColorsNow = remember(appDark) {
+            if (appDark) darkDriveColors() else lightDriveColors()
         }
         CompositionLocalProvider(
             LocalMotionEnabled provides motionOn,
@@ -1453,7 +1428,7 @@ internal fun DriveScreen(
         ) {
             if (wide) {
                 // Wide/tablet: dark navy sidebar + light workspace (spec).
-                Row(Modifier.fillMaxSize().background(backgroundBrush)) {
+                Row(Modifier.fillMaxSize().background(canvasColor)) {
                     DriveSidebar(
                         strings = strings,
                         selected = selectedDestination,
@@ -1546,13 +1521,13 @@ internal fun DriveScreen(
                     }
                 }
             } else {
-                Box(Modifier.fillMaxSize().background(backgroundBrush)) {
+                Box(Modifier.fillMaxSize().background(canvasColor)) {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = if (appDark) Color(0xFF101218) else Color(0xFFF8F9FB),
+                        containerColor = canvasColor,
                     ),
                     navigationIcon = {
                         if (showBackup || showStorage || showDownloads || showCleanup || showKillSwitch || galleryKind != null || view != DriveView.Main || currentFolderId != null) {
@@ -1634,15 +1609,16 @@ internal fun DriveScreen(
                         Surface(
                             shape = RoundedCornerShape(28.dp),
                             color = Color.Transparent,
-                            shadowElevation = 10.dp,
+                            shadowElevation = DesignTokens.ElevationNavDp.dp,
                             modifier = Modifier.fillMaxWidth().border(
                                 1.dp,
-                                if (appDark) Color.White.copy(alpha = 0.10f)
-                                else Color(0xFFE4E7EC),
+                                if (appDark) Color(DesignTokens.DarkBorder)
+                                else Color(DesignTokens.LightBorder),
                                 RoundedCornerShape(28.dp)),
                         ) {
                             Box(Modifier.background(
-                                if (appDark) Color(0xFF16171F) else Color.White)) {
+                                if (appDark) Color(DesignTokens.DarkElevated)
+                                else Color(DesignTokens.LightSurface))) {
                                 Row(Modifier.fillMaxWidth()
                                     .padding(horizontal = 8.dp, vertical = 8.dp),
                                     horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -1658,9 +1634,9 @@ internal fun DriveScreen(
                                         val selected = selectedDestination == destination
                                         val navFg by animateColorAsState(
                                             if (selected) accentColor()
-                                            else if (appDark) Color(0xFFB9BDC7)
-                                            else Color(0xFF5F6775),
-                                            tween(120), label = "navFg")
+                                            else if (appDark) Color(DesignTokens.DarkTextSecondary)
+                                            else Color(DesignTokens.LightTextSecondary),
+                                            tween(DesignTokens.MotionMs), label = "navFg")
                                         Column(
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             modifier = Modifier.weight(1f)
@@ -1730,11 +1706,10 @@ internal fun DriveScreen(
                             .pressScale(0.92f)
                             .clickable { showNewSheet = true },
                     ) {
-                        Box(Modifier.background(
-                            if (appDark) accentColor() else Color(0xFF111318)),
+                        Box(Modifier.background(accentColor()),
                             contentAlignment = Alignment.Center) {
                             Icon(painterResource(R.drawable.ic_plus), strings.newItem,
-                                tint = if (appDark) onAccentColor() else Color.White,
+                                tint = onAccentColor(),
                                 modifier = Modifier.size(28.dp)
                                     .graphicsLayer {
                                         rotationZ = fabIconRotation
@@ -2471,10 +2446,9 @@ private fun TransferBanner(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-                color = if (driveColors().light) Color.White else Color(0xFF1A1C24),
+                color = driveColors().surface,
                 border = androidx.compose.foundation.BorderStroke(
-                    1.dp, if (driveColors().light) Color(0xFFE4E7EC)
-                    else Color.White.copy(alpha = 0.10f)),
+                    1.dp, driveColors().cardBorder),
             ) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2578,26 +2552,15 @@ private fun TransfersTab(
 @Composable
 private fun GlassCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val colors = driveColors()
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(DesignTokens.RadiusCardDp.dp)
     Surface(
-        modifier = modifier.border(1.dp, colors.cardBorder, shape),
+        modifier = modifier,
         shape = shape,
-        color = Color.Transparent,
-        shadowElevation = if (colors.light) 1.dp else 4.dp,
-    ) {
-        Box(Modifier.background(colors.cardFill)) {
-            // Specular top-edge highlight (static brush, no blur cost).
-            Box(
-                Modifier.fillMaxWidth().height(1.dp)
-                    .background(Brush.horizontalGradient(listOf(
-                        Color.Transparent,
-                        Color.White.copy(alpha = if (colors.light) 0.0f else 0.55f),
-                        Color.Transparent,
-                    ))),
-            )
-            content()
-        }
-    }
+        color = colors.cardFill,
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.cardBorder),
+        shadowElevation = DesignTokens.ElevationCardDp.dp,
+        content = content,
+    )
 }
 
 @Composable
@@ -2672,10 +2635,10 @@ private fun TransferCard(label: String, fileName: String, fraction: Float?, isUp
 private fun SearchBar(query: String, hint: String, onQuery: (String) -> Unit) {
     Surface(
         shape = RoundedCornerShape(28.dp),
-        color = if (driveColors().light) Color.White else Color(0xFF1A1C24),
-        modifier = Modifier.fillMaxWidth()
-            .border(1.dp, driveColors().cardBorder, RoundedCornerShape(28.dp)),
-        shadowElevation = if (driveColors().light) 2.dp else 0.dp,
+        color = driveColors().surface,
+        modifier = Modifier.fillMaxWidth(),
+        border = androidx.compose.foundation.BorderStroke(1.dp, driveColors().cardBorder),
+        shadowElevation = 0.dp,
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -3236,22 +3199,24 @@ private fun DriveFileRow(
     val onPhone = file.messageId in LocalDownloadedIds.current || file.isDownloaded
     Row(
         Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .then(
-                if (selected) Modifier.border(1.5.dp, AccentCyan, RoundedCornerShape(16.dp))
-                else Modifier,
+            .clip(RoundedCornerShape(DesignTokens.RadiusRowDp.dp))
+            .background(driveColors().surface)
+            .border(
+                1.dp,
+                if (selected) accentColor() else driveColors().cardBorder,
+                RoundedCornerShape(DesignTokens.RadiusRowDp.dp),
             )
             .combinedClickable(
                 onClick = { if (selectionMode) toggleSelect(file) else onOpen(file) },
                 onLongClick = { toggleSelect(file) },
             )
-            .padding(start = 4.dp, end = 0.dp, top = 8.dp, bottom = 8.dp)
+            .padding(start = 8.dp, end = 0.dp, top = 8.dp, bottom = 8.dp)
             .heightIn(min = 64.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (selected) {
             Icon(painterResource(R.drawable.ic_check), "Selected",
-                tint = AccentCyan, modifier = Modifier.size(22.dp))
+                tint = accentColor(), modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(8.dp))
         }
         FileThumb(file, DRIVE_FILE_THUMB_DP.dp)
@@ -3381,10 +3346,9 @@ private fun FolderRow(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = if (driveColors().light) Color.White else Color(0xFF1A1C24),
+        color = driveColors().surface,
         border = androidx.compose.foundation.BorderStroke(
-            1.dp, if (driveColors().light) Color(0xFFE4E7EC)
-            else Color.White.copy(alpha = 0.10f)),
+            1.dp, driveColors().cardBorder),
     ) {
         Row(
             Modifier.fillMaxWidth().clickable(onClick = onOpen)
@@ -3466,10 +3430,9 @@ private fun FolderGridCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = if (driveColors().light) Color.White else Color(0xFF1A1C24),
+        color = driveColors().surface,
         border = androidx.compose.foundation.BorderStroke(
-            1.dp, if (driveColors().light) Color(0xFFE4E7EC)
-            else Color.White.copy(alpha = 0.10f)),
+            1.dp, driveColors().cardBorder),
     ) {
         Column(Modifier.clickable(onClick = onOpen).padding(12.dp)) {
             val cover = rememberCoverBitmap(folder)
@@ -3588,26 +3551,29 @@ private fun HomeContent(
     ) {
         if (!searching) {
             item(key = "storage-card") {
-                // 1.0.0: one black storage card (Telefy-like) carrying the
-                // real total, breakdown and backup status — the old
-                // separate backup strip / quick Backup tile duplicated it.
+                // Real totals only. Telegram has no fixed quota, so this
+                // card never invents a percentage or remaining space.
+                val storageText = driveColors().text
+                val storageSub = driveColors().subText
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = Color(0xFF111318),
-                    shadowElevation = 6.dp,
+                    shape = RoundedCornerShape(DesignTokens.RadiusStorageDp.dp),
+                    color = driveColors().elevated,
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp, driveColors().cardBorder),
+                    shadowElevation = 0.dp,
                     modifier = Modifier.fillMaxWidth().appearOnce("home-storage", 0)
                         .pressScale(0.99f).clickable(onClick = onOpenStorage),
                 ) {
-                    Column(Modifier.padding(20.dp)) {
+                    Column(Modifier.padding(DesignTokens.SpaceXlDp.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Cloud Storage", color = Color(0xFFB9BDC7),
+                            Text("Cloud Storage", color = storageSub,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.weight(1f))
                             Box(Modifier.size(8.dp).clip(CircleShape)
                                 .background(SuccessGreen))
                             Spacer(Modifier.width(6.dp))
-                            Text(strings.storageReady, color = Color(0xFFB9BDC7),
+                            Text(strings.storageReady, color = storageSub,
                                 style = MaterialTheme.typography.labelSmall,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
@@ -3615,23 +3581,21 @@ private fun HomeContent(
                         Text(
                             if (loading && files.isEmpty()) "Loading…"
                             else formatFileSize(totalBytes),
-                            color = Color.White,
+                            color = storageText,
                             style = MaterialTheme.typography.displaySmall,
                             fontWeight = FontWeight.ExtraBold)
                         Text(
                             "${files.size} ${strings.files} · " +
                                 "${folderState.folders.size} folders · " +
                                 (activeChannel?.displayName ?: storageTitle),
-                            color = Color(0xFFB9BDC7),
+                            color = storageSub,
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(16.dp))
-                        // Real category breakdown bar — Telegram has no fixed
-                        // quota, so no invented total/percentage is shown.
                         if (files.isEmpty()) {
                             Box(Modifier.fillMaxWidth().height(8.dp)
                                 .clip(RoundedCornerShape(50))
-                                .background(Color.White.copy(alpha = 0.14f)))
+                                .background(driveColors().chip))
                         } else {
                             Row(Modifier.fillMaxWidth().height(8.dp)
                                 .clip(RoundedCornerShape(50))) {
@@ -3645,8 +3609,6 @@ private fun HomeContent(
                             }
                         }
                         Spacer(Modifier.height(10.dp))
-                        // 2x2 legend: whole items wrap, never split a
-                        // label/size across lines at large font sizes.
                         breakdown.take(4).chunked(2).forEachIndexed { rowIndex, rowItems ->
                             if (rowIndex > 0) Spacer(Modifier.height(6.dp))
                             Row(modifier = Modifier.fillMaxWidth()) {
@@ -3657,13 +3619,13 @@ private fun HomeContent(
                                         Box(Modifier.size(8.dp).clip(CircleShape)
                                             .background(breakdownColors[index]))
                                         Spacer(Modifier.width(6.dp))
-                                        Text(usage.label, color = Color(0xFFB9BDC7),
+                                        Text(usage.label, color = storageSub,
                                             style = MaterialTheme.typography.labelSmall,
                                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f, fill = false))
                                         Spacer(Modifier.width(6.dp))
                                         Text(formatFileSize(usage.bytes),
-                                            color = Color.White,
+                                            color = storageText,
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.SemiBold,
                                             maxLines = 1)
@@ -3676,19 +3638,19 @@ private fun HomeContent(
                         if (files.size >= 5000) {
                             Spacer(Modifier.height(6.dp))
                             Text("Showing the first 5,000 files.",
-                                color = Color(0xFF8A8F9C),
+                                color = storageSub,
                                 style = MaterialTheme.typography.labelSmall)
                         }
                         Spacer(Modifier.height(14.dp))
-                        HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
+                        HorizontalDivider(color = driveColors().cardBorder)
                         Row(
                             Modifier.fillMaxWidth().padding(top = 12.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Icon(painterResource(R.drawable.ic_upload), null,
-                                tint = SuccessGreen, modifier = Modifier.size(18.dp))
+                                tint = accentColor(), modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(10.dp))
                             Text("${strings.autoBackup}: $backupLabel",
-                                color = Color.White,
+                                color = storageText,
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
                                 modifier = Modifier.weight(1f),
@@ -3698,29 +3660,40 @@ private fun HomeContent(
                 }
             }
             item(key = "quick-chips") {
-                // Quick chips: Favourites / Videos / Recent. Downloads
-                // lives in Menu only.
-                Row(Modifier.appearOnce("home-quick-chips", 1)
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(
-                        Triple(R.drawable.ic_star, "Favourites", onOpenStarred),
-                        Triple(R.drawable.ic_video, "Videos", onOpenCloudVideos),
-                        Triple(R.drawable.ic_recent, "Recent", onOpenRecent),
-                    ).forEach { (icon, label, action) ->
-                        Surface(shape = RoundedCornerShape(50),
-                            color = driveColors().chip,
-                            modifier = Modifier.pressScale(0.94f)
-                                .clickable(onClick = action)) {
-                            Row(Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Icon(painterResource(icon), null,
-                                    tint = accentColor(),
-                                    modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(7.dp))
-                                Text(label, color = driveColors().text,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold, maxLines = 1)
+                // Segmented pill shortcuts: Favourites / Videos / Recent.
+                // Downloads lives in Menu only.
+                Surface(
+                    shape = RoundedCornerShape(DesignTokens.RadiusChipDp.dp),
+                    color = driveColors().elevated,
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp, driveColors().cardBorder),
+                    modifier = Modifier.fillMaxWidth()
+                        .appearOnce("home-quick-chips", 1),
+                ) {
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState())
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        listOf(
+                            Triple(R.drawable.ic_star, "Favourites", onOpenStarred),
+                            Triple(R.drawable.ic_video, "Videos", onOpenCloudVideos),
+                            Triple(R.drawable.ic_recent, "Recent", onOpenRecent),
+                        ).forEach { (icon, label, action) ->
+                            Surface(shape = RoundedCornerShape(50),
+                                color = driveColors().chip,
+                                modifier = Modifier.pressScale(0.94f)
+                                    .clickable(onClick = action)) {
+                                Row(Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(painterResource(icon), null,
+                                        tint = accentColor(),
+                                        modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(7.dp))
+                                    Text(label, color = driveColors().text,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                }
                             }
                         }
                     }
@@ -3775,11 +3748,10 @@ private fun HomeContent(
                     modifier = Modifier.fillMaxWidth()
                         .appearOnce("home-quick-actions", 2)) {
                     listOf(
-                        Triple(R.drawable.ic_video, "Videos", onOpenVideos) to Color(0xFF8B5CF6),
-                        Triple(R.drawable.ic_image, "Photos", onOpenPhotos) to Color(0xFF2E9BFF),
-                        Triple(R.drawable.ic_folder, strings.newFolder, onNewFolder) to Color(0xFFF5A623),
-                    ).forEach { (item, tint) ->
-                        val (icon, label, action) = item
+                        Triple(R.drawable.ic_video, "Videos", onOpenVideos),
+                        Triple(R.drawable.ic_image, "Photos", onOpenPhotos),
+                        Triple(R.drawable.ic_folder, strings.newFolder, onNewFolder),
+                    ).forEach { (icon, label, action) ->
                         GlassCard(Modifier.weight(1f).pressScale(0.95f)
                             .clickable(onClick = action)) {
                             Column(Modifier.padding(vertical = 14.dp, horizontal = 4.dp)
@@ -3787,10 +3759,10 @@ private fun HomeContent(
                                 horizontalAlignment = Alignment.CenterHorizontally) {
                                 Box(
                                     Modifier.size(46.dp).clip(RoundedCornerShape(15.dp))
-                                        .background(tint.copy(alpha = 0.14f)),
+                                        .background(accentColor().copy(alpha = 0.14f)),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Icon(painterResource(icon), label, tint = tint,
+                                    Icon(painterResource(icon), label, tint = accentColor(),
                                         modifier = Modifier.size(25.dp))
                                 }
                                 Spacer(Modifier.height(7.dp))

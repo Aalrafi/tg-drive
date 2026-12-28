@@ -5,7 +5,7 @@ import kotlin.math.pow
 /** App accent colour presets (Settings > Appearance). ARGB longs. */
 enum class AppColorPreset(val label: String, val argb: Long) {
     Blue("Blue", 0xFF2563EB),
-    Purple("Purple", 0xFF7C5CFF),
+    Purple("Purple", 0xFFA98BFF),
     Cyan("Cyan", 0xFF0891B2),
     Green("Green", 0xFF16A34A),
     Orange("Orange", 0xFFEA580C),
@@ -13,16 +13,31 @@ enum class AppColorPreset(val label: String, val argb: Long) {
     Red("Red", 0xFFDC2626),
 }
 
-const val DEFAULT_ACCENT_ARGB: Long = 0xFF7C5CFF // purple liquid glass default (0.9.2)
+/** Previous default purple (0.9.2–1.1.0). Treated as the theme default. */
+const val LEGACY_DEFAULT_ACCENT_ARGB: Long = 0xFF7C5CFF
+
+/** Stored default: dark-theme lavender. Light theme resolves to #8057DD. */
+const val DEFAULT_ACCENT_ARGB: Long = 0xFFA98BFF
+
+const val LIGHT_DEFAULT_ACCENT_ARGB: Long = 0xFF8057DD
 
 enum class AppThemeMode { Light, Dark, System }
 
 data class AppearanceSettings(
     val accentArgb: Long = DEFAULT_ACCENT_ARGB,
-    // 1.0.0 major UI: clean silver light is the new default look;
-    // Dark keeps the purple liquid-glass feel. Reversible in Settings.
+    // System / Light / Dark stay reversible in Settings. Light remains
+    // the stored default so existing phones keep their current mode.
     val themeMode: AppThemeMode = AppThemeMode.Light,
 )
+
+fun isDefaultAccent(argb: Long): Boolean =
+    argb == DEFAULT_ACCENT_ARGB || argb == LEGACY_DEFAULT_ACCENT_ARGB
+
+/** Theme-aware default accent; a user-picked colour is never overwritten. */
+fun resolvedAccentArgb(savedArgb: Long, dark: Boolean): Long =
+    if (isDefaultAccent(savedArgb)) {
+        if (dark) DEFAULT_ACCENT_ARGB else LIGHT_DEFAULT_ACCENT_ARGB
+    } else savedArgb
 
 /** Parse "#RRGGBB" / "RRGGBB" / "#AARRGGBB" to ARGB, or null if invalid. */
 fun parseHexColor(input: String): Long? {
@@ -65,7 +80,9 @@ fun decodeAppearance(raw: String?): AppearanceSettings {
     if (raw.isNullOrBlank()) return AppearanceSettings()
     val parts = raw.split("|")
     val accent = parts.getOrNull(0)?.toLongOrNull()
-        ?.takeIf { it in 0xFF000000L..0xFFFFFFFFL } ?: DEFAULT_ACCENT_ARGB
+        ?.takeIf { it in 0xFF000000L..0xFFFFFFFFL }
+        ?.let { if (it == LEGACY_DEFAULT_ACCENT_ARGB) DEFAULT_ACCENT_ARGB else it }
+        ?: DEFAULT_ACCENT_ARGB
     // Legacy "accent|fontName" second parts are not theme names -> Light.
     val theme = AppThemeMode.entries.firstOrNull { it.name == parts.getOrNull(1) }
         ?: AppThemeMode.Light

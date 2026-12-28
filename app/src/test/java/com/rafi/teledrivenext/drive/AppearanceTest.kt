@@ -44,16 +44,29 @@ class AppearanceTest {
             AppearanceSettings(DEFAULT_ACCENT_ARGB),
             decodeAppearance("999|Monospace"),
         )
+        // Previous default purple migrates to the Step 3 lavender.
+        assertEquals(
+            DEFAULT_ACCENT_ARGB,
+            decodeAppearance("${LEGACY_DEFAULT_ACCENT_ARGB}").accentArgb,
+        )
     }
 
-    @Test fun defaultIsPurpleLiquidGlass() {
-        // 0.9.2: purple liquid glass is the default look; the colour
-        // change system stays and re-tints the glass.
+    @Test fun defaultIsLavenderAccent() {
         assertEquals(AppColorPreset.Purple.argb, DEFAULT_ACCENT_ARGB)
         assertEquals(DEFAULT_ACCENT_ARGB, AppearanceSettings().accentArgb)
         assertEquals(DEFAULT_ACCENT_ARGB, decodeAppearance(null).accentArgb)
         // A previously saved colour is preserved, never overwritten.
         assertEquals(0xFF2563EBL, decodeAppearance("${0xFF2563EBL}").accentArgb)
+    }
+
+    @Test fun themeResolvesDefaultAccent() {
+        assertEquals(DEFAULT_ACCENT_ARGB, resolvedAccentArgb(DEFAULT_ACCENT_ARGB, dark = true))
+        assertEquals(LIGHT_DEFAULT_ACCENT_ARGB, resolvedAccentArgb(DEFAULT_ACCENT_ARGB, dark = false))
+        assertEquals(DEFAULT_ACCENT_ARGB, resolvedAccentArgb(LEGACY_DEFAULT_ACCENT_ARGB, dark = true))
+        assertEquals(LIGHT_DEFAULT_ACCENT_ARGB, resolvedAccentArgb(LEGACY_DEFAULT_ACCENT_ARGB, dark = false))
+        // Custom colours stay put in both themes.
+        assertEquals(0xFF2563EBL, resolvedAccentArgb(0xFF2563EBL, dark = true))
+        assertEquals(0xFF2563EBL, resolvedAccentArgb(0xFF2563EBL, dark = false))
     }
 
     @Test fun themeModeCodec() {
