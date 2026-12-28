@@ -173,6 +173,19 @@ fun driveFileFromMessage(message: TdApi.Message, chatId: Long): DriveFile? {
 fun isFileMessage(message: TdApi.Message): Boolean =
     driveFileFromMessage(message, message.chatId) != null
 
+/** Caption text from any file-bearing content, or null when absent. */
+fun captionFromContent(content: TdApi.MessageContent?): String? {
+    val text = when (content) {
+        is TdApi.MessageDocument -> content.caption?.text
+        is TdApi.MessageVideo -> content.caption?.text
+        is TdApi.MessagePhoto -> content.caption?.text
+        is TdApi.MessageAudio -> content.caption?.text
+        is TdApi.MessageAnimation -> content.caption?.text
+        else -> null
+    }
+    return text?.takeIf { it.isNotBlank() }
+}
+
 /** File id inside any file-bearing content (upload progress cleanup). */
 fun contentFileId(content: TdApi.MessageContent?): Int? = when (content) {
     is TdApi.MessageDocument -> content.document?.document?.id

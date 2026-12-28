@@ -1084,14 +1084,26 @@ _localMessage.value = "Now in ${channel.displayName}."
                 loaded, client.driveFiles.value, System.currentTimeMillis()),
         )
         _folderState.value = restored
-        if (restored != loaded) folderStore.save(accountId, chatId, restored)
+        if (restored != loaded) persistFolderState()
+    }
+
+    private val folderSaveLock = Any()
+
+    private fun persistFolderState() {
+        val binding = folderBinding ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            synchronized(folderSaveLock) {
+                folderStore.save(binding.first, binding.second, _folderState.value)
+            }
+        }
     }
 
     private fun updateFolderState(transform: (FolderState) -> FolderState) {
-        val binding = folderBinding ?: return
-        val updated = transform(_folderState.value)
-        _folderState.value = updated
-        folderStore.save(binding.first, binding.second, updated)
+        if (folderBinding == null) return
+        _folderState.value = transform(_folderState.value)
+        // Encode + prefs write off the main thread so starring/moving a file
+        // does not hitch a ~400-file list. Always persist the latest state.
+        persistFolderState()
     }
 
     fun createFolder(name: String, coverUri: Uri? = null, category: FolderCategory = FolderCategory.General): String? = runCatching {
@@ -1311,7 +1323,7 @@ _localMessage.value = "Now in ${channel.displayName}."
                     val loaded = folderStore.load(accountId, chatId)
                     val pruned = mergeDuplicateAutoBackupFolders(loaded)
                     _folderState.value = pruned
-                    if (pruned != loaded) folderStore.save(accountId, chatId, pruned)
+                    if (pruned != loaded) persistFolderState()
                 }
                 client.refreshDriveFiles()
                 refreshChannelStats()

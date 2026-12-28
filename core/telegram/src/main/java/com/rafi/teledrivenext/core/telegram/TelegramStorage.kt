@@ -334,3 +334,39 @@ fun mergeDriveFiles(vararg sources: List<DriveFile>): List<DriveFile> =
         .distinctBy { it.messageId }
         .sortedWith(compareByDescending<DriveFile> { it.dateEpochSeconds }
             .thenByDescending { it.messageId })
+
+/** Insert or replace one listed file without re-reading the whole channel. */
+fun upsertDriveFile(files: List<DriveFile>, file: DriveFile): List<DriveFile> =
+    mergeDriveFiles(files.filterNot { it.messageId == file.messageId }, listOf(file))
+
+fun removeDriveFileIds(files: List<DriveFile>, messageIds: Collection<Long>): List<DriveFile> {
+    if (messageIds.isEmpty()) return files
+    val drop = messageIds.toSet()
+    return files.filterNot { it.messageId in drop }
+}
+
+/** Upload confirmation replaces the temporary outgoing message id. */
+fun replaceDriveFileId(files: List<DriveFile>, oldMessageId: Long, file: DriveFile): List<DriveFile> =
+    upsertDriveFile(removeDriveFileIds(files, listOf(oldMessageId)), file)
+
+fun patchDriveFileDownload(
+    files: List<DriveFile>,
+    messageId: Long,
+    localPath: String?,
+    downloaded: Boolean,
+): List<DriveFile> = files.map { file ->
+    if (file.messageId != messageId) file
+    else file.copy(
+        localPath = localPath,
+        isDownloaded = downloaded,
+        canDeleteLocal = downloaded,
+    )
+}
+
+fun patchDriveFileCaption(
+    files: List<DriveFile>,
+    messageId: Long,
+    caption: String?,
+): List<DriveFile> = files.map { file ->
+    if (file.messageId != messageId) file else file.copy(caption = caption)
+}
