@@ -245,6 +245,21 @@ fun takenYearMonth(millis: Long): Pair<Int, Int>? {
     return d.year to d.monthValue
 }
 
+/**
+ * Always-visible date label for rows and grid cards. Caption/filename dates
+ * stay honest taken dates; upload fallback is marked Uploaded so old videos
+ * without a phone match still show a date.
+ */
+fun fileDateLabel(file: DriveFile): String {
+    val taken = fileTakenDate(file)
+    val d = java.time.Instant.ofEpochMilli(taken.millis)
+        .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+    val date = "${d.dayOfMonth} ${MONTH_LABELS_EN[d.monthValue - 1].take(3)} ${d.year}"
+    val labelled = if (taken.source == TakenDateSource.Upload) "Uploaded $date" else date
+    val place = filePlace(file)
+    return if (place.isNullOrBlank()) labelled else "$labelled · $place"
+}
+
 /** Media timeline: "January 2024" groups, newest first, taken-date order. */
 fun mediaTimeline(files: List<DriveFile>): List<Pair<String, List<DriveFile>>> =
     files.sortedByDescending { fileTakenDate(it).millis }

@@ -155,13 +155,13 @@ import com.rafi.teledrivenext.drive.FileKind
 import com.rafi.teledrivenext.drive.classifyFile
 import com.rafi.teledrivenext.drive.filterDriveFiles
 import com.rafi.teledrivenext.drive.backupDestinationFolderName
+import com.rafi.teledrivenext.drive.fileDateLabel
 import com.rafi.teledrivenext.drive.fileTakenDate
 import com.rafi.teledrivenext.drive.filePlace
 import com.rafi.teledrivenext.drive.mediaTimeline
 import com.rafi.teledrivenext.drive.placesWithCounts
 import com.rafi.teledrivenext.drive.takenYearMonth
 import com.rafi.teledrivenext.drive.MONTH_LABELS_EN
-import com.rafi.teledrivenext.drive.TakenDateSource
 import com.rafi.teledrivenext.drive.memoriesOnThisDay
 import com.rafi.teledrivenext.drive.sortDriveFiles
 import com.rafi.teledrivenext.drive.isWideLayout
@@ -344,28 +344,28 @@ private fun kindIcon(kind: FileKind): Int = when (kind) {
 }
 
 private fun kindColor(kind: FileKind): Color = when (kind) {
-    FileKind.Image -> Color(0xFF2E9BFF)
-    FileKind.Video -> Color(0xFF8B5CF6)
-    FileKind.Audio -> Color(0xFFA855F7)
-    FileKind.Pdf -> Color(0xFFFF4757)
-    FileKind.Document -> Color(0xFF2E7CF6)
-    FileKind.Archive -> Color(0xFFF5B921)
-    FileKind.Apk -> Color(0xFF12B5A5)
-    FileKind.Other -> Color(0xFF7C8DA6)
+    FileKind.Image -> Color(0xFF6EA8FF)
+    FileKind.Video -> Color(0xFFA98BFF)
+    FileKind.Audio -> Color(0xFFC4A1FF)
+    FileKind.Pdf -> Color(0xFFFF6B7A)
+    FileKind.Document -> Color(0xFF7AA2FF)
+    FileKind.Archive -> Color(0xFFE0B15A)
+    FileKind.Apk -> Color(0xFF5EC8B8)
+    FileKind.Other -> Color(0xFF9A93A8)
 }
 
-/** Reference-style badge colour by exact extension (DOC blue, XLS green, PPT orange…). */
+/** Semantic badge colour by exact extension, tuned to the Step 3 palette. */
 private fun fileBadgeColor(file: DriveFile): Color =
     when (file.name.substringAfterLast('.', "").lowercase()) {
-        "pdf" -> Color(0xFFFF4757)
-        "doc", "docx", "odt" -> Color(0xFF2E7CF6)
-        "xls", "xlsx", "csv" -> Color(0xFF1DB954)
-        "ppt", "pptx" -> Color(0xFFFF7A1A)
-        "mp4", "mkv", "mov", "avi", "webm" -> Color(0xFF8B5CF6)
-        "jpg", "jpeg", "png", "gif", "webp", "heic" -> Color(0xFF2E9BFF)
-        "mp3", "m4a", "wav", "ogg", "flac" -> Color(0xFFA855F7)
-        "zip", "rar", "7z", "tar", "gz" -> Color(0xFFF5B921)
-        "apk" -> Color(0xFF12B5A5)
+        "pdf" -> Color(0xFFFF6B7A)
+        "doc", "docx", "odt" -> Color(0xFF7AA2FF)
+        "xls", "xlsx", "csv" -> Color(0xFF3DDC97)
+        "ppt", "pptx" -> Color(0xFFFF9A4A)
+        "mp4", "mkv", "mov", "avi", "webm" -> Color(0xFFA98BFF)
+        "jpg", "jpeg", "png", "gif", "webp", "heic" -> Color(0xFF6EA8FF)
+        "mp3", "m4a", "wav", "ogg", "flac" -> Color(0xFFC4A1FF)
+        "zip", "rar", "7z", "tar", "gz" -> Color(0xFFE0B15A)
+        "apk" -> Color(0xFF5EC8B8)
         else -> kindColor(classifyFile(file.name, file.mimeType))
     }
 
@@ -3116,17 +3116,6 @@ private fun FileThumb(
     }
 }
 
-/** Taken date + place suffix when metadata is known. */
-private fun takenPlaceSuffix(file: DriveFile): String {
-    val taken = fileTakenDate(file)
-    val place = filePlace(file)
-    if (taken.source == TakenDateSource.Upload && place == null) return ""
-    val d = java.time.Instant.ofEpochMilli(taken.millis)
-        .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-    return " · ${d.dayOfMonth} ${MONTH_LABELS_EN[d.monthValue - 1].take(3)} ${d.year}" +
-        (place?.let { " · $it" } ?: "")
-}
-
 @Composable
 private fun DriveFileRow(
     strings: DriveStrings, file: DriveFile,
@@ -3174,8 +3163,7 @@ private fun DriveFileRow(
             )
             val videoInfo = rememberVideoInfo(file)
             val subtitle = remember(file, videoInfo) {
-                "${formatFileSize(file.sizeBytes)} · ${formatDate(file.dateEpochSeconds)}" +
-                    takenPlaceSuffix(file) +
+                "${formatFileSize(file.sizeBytes)} · ${fileDateLabel(file)}" +
                     (videoInfo?.let {
                         " · ${formatDuration(it.durationMs)}" +
                             if (it.width > 0) " · ${it.width}×${it.height}" else ""
@@ -3262,13 +3250,12 @@ private fun DriveFileGridCard(
                         fontWeight = FontWeight.Medium, color = driveColors().text,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(
-                        formatFileSize(file.sizeBytes) +
+                        formatFileSize(file.sizeBytes) + " · " + fileDateLabel(file) +
                             if (file.messageId in LocalDownloadedIds.current)
                                 " · On phone" else "",
                         style = MaterialTheme.typography.bodySmall,
                         color = driveColors().subText,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        softWrap = false,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                 }
                 FileMenu(strings, file, onAction, onDelete, onMove, onRemoveDownload)
@@ -3480,8 +3467,8 @@ private fun HomeContent(
     val breakdown = remember(files) { storageBreakdown(files) }
     val totalBytes = remember(files) { files.sumOf { it.sizeBytes } }
     val breakdownColors = listOf(
-        Color(0xFF2E9BFF), Color(0xFF8B5CF6), Color(0xFFFF4757),
-        Color(0xFFA855F7), Color(0xFF7C8DA6),
+        Color(0xFF6EA8FF), Color(0xFFA98BFF), Color(0xFFFF6B7A),
+        Color(0xFFC4A1FF), Color(0xFF9A93A8),
     )
     LazyColumn(
         state = DriveListStates.home,
@@ -5436,8 +5423,8 @@ private fun StorageContent(
     val totalBytes = files.sumOf { it.sizeBytes }
     val breakdown = storageBreakdown(files)
     val breakdownColors = listOf(
-        Color(0xFF2E9BFF), Color(0xFF8B5CF6), Color(0xFFFF4757),
-        Color(0xFFA855F7), Color(0xFF7C8DA6),
+        Color(0xFF6EA8FF), Color(0xFFA98BFF), Color(0xFFFF6B7A),
+        Color(0xFFC4A1FF), Color(0xFF9A93A8),
     )
     val folderRows = folderState.folders.map { folder ->
         val inFolder = folderState.filesIn(files, folder.id)
@@ -6394,7 +6381,7 @@ private fun CleanupContent(
                             fontWeight = FontWeight.SemiBold, maxLines = 1,
                             overflow = TextOverflow.MiddleEllipsis, softWrap = false)
                         Text("${formatFileSize(file.sizeBytes)} · " +
-                            formatDate(file.dateEpochSeconds),
+                            fileDateLabel(file),
                             color = driveColors().subText,
                             style = MaterialTheme.typography.bodySmall)
                     }
