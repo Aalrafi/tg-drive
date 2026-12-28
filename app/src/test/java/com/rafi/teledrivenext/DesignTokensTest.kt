@@ -45,4 +45,11 @@ class DesignTokensTest {
         assertTrue(DesignTokens.ButtonHeightDp >= 48)
         assertEquals(24, DesignTokens.IconDp)
     }
+
+    @Test fun errorTextFollowsLightAndDarkTheme() {
+        assertEquals(0xFFB4232E, DesignTokens.errorText(false))
+        assertEquals(0xFFFFD7DC, DesignTokens.errorText(true))
+        assertEquals(0xFFFDECEC, DesignTokens.errorSurface(false))
+        assertEquals(0xFF3A1420, DesignTokens.errorSurface(true))
+    }
 }

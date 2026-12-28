@@ -1045,14 +1045,14 @@ private fun ClosedState(onRestart: () -> Unit) {
 private fun ErrorCard(error: String, onDismiss: () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = if (LocalAppDark.current) Color(0xFF3A1220) else Color(0xFFFDECEC),
+            containerColor = Color(DesignTokens.errorSurface(LocalAppDark.current)),
         ),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = error,
-                color = if (LocalAppDark.current) Color(0xFFFFD7DC) else Color(0xFFB4232E),
+                color = Color(DesignTokens.errorText(LocalAppDark.current)),
                 style = MaterialTheme.typography.bodyMedium,
             )
             TextButton(onClick = onDismiss) {

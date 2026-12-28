@@ -1020,7 +1020,7 @@ internal fun DriveScreen(
                             verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 "Could not load files: $filesError",
-                                color = Color(0xFFFFD7DC),
+                                color = Color(DesignTokens.errorText(!driveColors().light)),
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.weight(1f),
                             )
@@ -1661,10 +1661,10 @@ internal fun DriveScreen(
                     visible = fabVisible,
                     enter = if (motionOn) scaleIn(
                         spring(dampingRatio = 0.6f, stiffness = 550f),
-                        initialScale = 0.6f) + fadeIn(tween(180))
+                        initialScale = 0.6f) + fadeIn(tween(DesignTokens.MotionMs))
                     else EnterTransition.None,
-                    exit = if (motionOn) scaleOut(tween(160),
-                        targetScale = 0.6f) + fadeOut(tween(160))
+                    exit = if (motionOn) scaleOut(tween(DesignTokens.MotionFastMs),
+                        targetScale = 0.6f) + fadeOut(tween(DesignTokens.MotionFastMs))
                     else ExitTransition.None,
                 ) {
                     val fabIconRotation by animateFloatAsState(
@@ -1713,10 +1713,12 @@ internal fun DriveScreen(
                             visible = selectedIds.isNotEmpty(),
                             modifier = Modifier.align(Alignment.BottomCenter),
                             enter = if (motionOn) slideInVertically(
-                                tween(240)) { it } + fadeIn(tween(200))
+                                tween(DesignTokens.MotionSlowMs)) { it } +
+                                fadeIn(tween(DesignTokens.MotionMs))
                             else EnterTransition.None,
                             exit = if (motionOn) slideOutVertically(
-                                tween(200)) { it } + fadeOut(tween(180))
+                                tween(DesignTokens.MotionMs)) { it } +
+                                fadeOut(tween(DesignTokens.MotionFastMs))
                             else ExitTransition.None,
                         ) {
                             val selectedFiles =
@@ -2575,11 +2577,11 @@ private fun GlassCard(modifier: Modifier = Modifier, content: @Composable () -> 
 @Composable
 private fun ErrorBanner(message: String, onDismiss: () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor =
-        if (driveColors().light) Color(0xFFFDECEC) else Color(0xFF3A1420)),
+        Color(DesignTokens.errorSurface(!driveColors().light))),
         shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Text(message, color = if (driveColors().light) Color(0xFFB4232E) else Color(0xFFFFD7DC),
+            Text(message, color = Color(DesignTokens.errorText(!driveColors().light)),
                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             IconButton(onClick = onDismiss) {
                 Icon(painterResource(R.drawable.ic_close), "Dismiss", tint = driveColors().text)
@@ -5042,8 +5044,7 @@ private fun LastCrashCard() {
             SettingsTitle("Last crash")
             Text(
                 report.lineSequence().take(7).joinToString("\n"),
-                color = if (driveColors().light) Color(0xFFB4232E)
-                    else Color(0xFFFFD7DC),
+                color = Color(DesignTokens.errorText(!driveColors().light)),
                 style = MaterialTheme.typography.bodySmall,
             )
             Spacer(Modifier.height(10.dp))
