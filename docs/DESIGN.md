@@ -1,4 +1,4 @@
-# TG Drive Design System (Step 3 Phase 1, 2026-12-27)
+# TG Drive Design System (Step 3 Phase 2, 2026-12-28)
 
 Direction: deep-black dark surfaces, lavender accent, rounded cards,
 subtle borders. MEGA/Drive structure stays. No copied code, assets, or
@@ -19,7 +19,13 @@ destinations, colour only where it means something.
 - Bottom bar: floating pill, current tabs Home / Cloud drive / Media /
   Menu, accent selected pill, 48dp targets.
 - Search: rounded pill on Home and Cloud.
-- Home: segmented pill shortcuts + recent strip from real channel dates.
+- Home: four equal-width chips Favourites / Videos / Offline / Recent
+  fill the row. Videos / Photos / New folder tiles sit after storage
+  and chips, above Recent. Recent strip uses real channel dates.
+- Cloud drive: segmented category pills, rounded breadcrumb/sort bar,
+  same file and folder cards as Home.
+- Media: elevated header, segmented year/month/place filters, timeline
+  list of real photos and videos.
 - Radius: cards 20dp, storage 24dp, search/nav 28dp, chips full.
 - Motion: 150–250ms colour/press transitions; list appear stays instant.
 - English only. Circular logo unchanged. Theme Light / Dark / System.
