@@ -14,11 +14,24 @@ original quality, no extra cloud account, no subscription.
 [![TDLib](https://img.shields.io/badge/TDLib-1.8.72-26A5E4)](#tech-stack)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
+[![Download TG Drive APK](https://img.shields.io/badge/%E2%AC%87%20Download%20TG%20Drive-APK%20for%20Android-2ea44f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Aalrafi/tg-drive/releases/latest)
+
 *Developed with AI, guided by Abdullah Al Rafi.*
 
 </div>
 
 ---
+
+> ## ⬇️ Download the app (Android APK)
+>
+> **Tap the green “Download TG Drive — APK for Android” button above**, then:
+>
+> 1. On the release page, scroll to **Assets**.
+> 2. Tap the file ending in **`.apk`** (for example `teledrive-next-…-arm64-release.apk`) to download it.
+> 3. Open the downloaded APK and tap **Install**. If Android asks, allow **Install unknown apps** for your browser, then tap Install again.
+> 4. Open TG Drive and follow the in-app sign-in guide.
+>
+> Already have TG Drive? Install the new APK over the old one — your login and cloud files stay.
 
 ## What is TG Drive?
 
