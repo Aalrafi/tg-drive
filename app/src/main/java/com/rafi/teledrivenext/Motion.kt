@@ -92,6 +92,9 @@ private val appearGate = AppearGate()
  */
 @Composable
 internal fun Modifier.pressScale(pressedScale: Float = 0.965f): Modifier {
+    // 1.2.3: no-op. graphicsLayer scale on rows/cards left ghost text
+    // during scroll/tab switches on owner's phone.
+    if (true) return this
     val enabled = motionEnabled()
     var pressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(

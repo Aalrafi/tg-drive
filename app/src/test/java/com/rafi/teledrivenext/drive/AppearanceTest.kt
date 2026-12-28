@@ -52,7 +52,7 @@ class AppearanceTest {
     }
 
     @Test fun defaultIsLavenderAccent() {
-        assertEquals(AppColorPreset.Purple.argb, DEFAULT_ACCENT_ARGB)
+        assertEquals(AppColorPreset.Teal.argb, DEFAULT_ACCENT_ARGB)
         assertEquals(DEFAULT_ACCENT_ARGB, AppearanceSettings().accentArgb)
         assertEquals(DEFAULT_ACCENT_ARGB, decodeAppearance(null).accentArgb)
         // A previously saved colour is preserved, never overwritten.
@@ -82,7 +82,7 @@ class AppearanceTest {
     }
 
     @Test fun presetsDistinct() {
-        assertEquals(7, AppColorPreset.entries.size)
-        assertEquals(7, AppColorPreset.entries.map { it.argb }.distinct().size)
+        assertEquals(8, AppColorPreset.entries.size)
+        assertEquals(8, AppColorPreset.entries.map { it.argb }.distinct().size)
     }
 }

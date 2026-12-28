@@ -5,6 +5,7 @@ import kotlin.math.pow
 /** App accent colour presets (Settings > Appearance). ARGB longs. */
 enum class AppColorPreset(val label: String, val argb: Long) {
     Blue("Blue", 0xFF2563EB),
+    Teal("Teal", 0xFF2DD4BF),
     Purple("Purple", 0xFFA98BFF),
     Cyan("Cyan", 0xFF0891B2),
     Green("Green", 0xFF16A34A),
@@ -17,21 +18,23 @@ enum class AppColorPreset(val label: String, val argb: Long) {
 const val LEGACY_DEFAULT_ACCENT_ARGB: Long = 0xFF7C5CFF
 
 /** Stored default: dark-theme lavender. Light theme resolves to #8057DD. */
-const val DEFAULT_ACCENT_ARGB: Long = 0xFFA98BFF
+const val DEFAULT_ACCENT_ARGB: Long = 0xFF2DD4BF
+const val OLD_LAVENDER_DEFAULT_ARGB: Long = 0xFFA98BFF
 
-const val LIGHT_DEFAULT_ACCENT_ARGB: Long = 0xFF8057DD
+const val LIGHT_DEFAULT_ACCENT_ARGB: Long = 0xFF0F766E
 
 enum class AppThemeMode { Light, Dark, System }
 
 data class AppearanceSettings(
     val accentArgb: Long = DEFAULT_ACCENT_ARGB,
-    // System / Light / Dark stay reversible in Settings. Light remains
-    // the stored default so existing phones keep their current mode.
     val themeMode: AppThemeMode = AppThemeMode.Light,
+    val folderArgb: Long = 0L,
+    val iconArgb: Long = 0L,
+    val backgroundArgb: Long = 0L,
 )
 
 fun isDefaultAccent(argb: Long): Boolean =
-    argb == DEFAULT_ACCENT_ARGB || argb == LEGACY_DEFAULT_ACCENT_ARGB
+    argb == DEFAULT_ACCENT_ARGB || argb == LEGACY_DEFAULT_ACCENT_ARGB || argb == OLD_LAVENDER_DEFAULT_ARGB
 
 /** Theme-aware default accent; a user-picked colour is never overwritten. */
 fun resolvedAccentArgb(savedArgb: Long, dark: Boolean): Long =
@@ -74,17 +77,18 @@ fun useDarkOnAccent(argb: Long): Boolean {
  * ignored on decode and dropped on the next save.
  */
 fun encodeAppearance(settings: AppearanceSettings): String =
-    settings.accentArgb.toString() + "|" + settings.themeMode.name
+    settings.accentArgb.toString() + "|" + settings.themeMode.name + "|" + settings.folderArgb + "|" + settings.iconArgb + "|" + settings.backgroundArgb
 
 fun decodeAppearance(raw: String?): AppearanceSettings {
     if (raw.isNullOrBlank()) return AppearanceSettings()
     val parts = raw.split("|")
     val accent = parts.getOrNull(0)?.toLongOrNull()
         ?.takeIf { it in 0xFF000000L..0xFFFFFFFFL }
-        ?.let { if (it == LEGACY_DEFAULT_ACCENT_ARGB) DEFAULT_ACCENT_ARGB else it }
+        ?.let { if (it == LEGACY_DEFAULT_ACCENT_ARGB || it == OLD_LAVENDER_DEFAULT_ARGB) DEFAULT_ACCENT_ARGB else it }
         ?: DEFAULT_ACCENT_ARGB
     // Legacy "accent|fontName" second parts are not theme names -> Light.
     val theme = AppThemeMode.entries.firstOrNull { it.name == parts.getOrNull(1) }
         ?: AppThemeMode.Light
-    return AppearanceSettings(accent, theme)
+    fun part(i:Int)=parts.getOrNull(i)?.toLongOrNull()?.takeIf{it==0L||it in 0xFF000000L..0xFFFFFFFFL}?:0L
+    return AppearanceSettings(accentArgb=accent, themeMode=theme, folderArgb=part(2), iconArgb=part(3), backgroundArgb=part(4))
 }

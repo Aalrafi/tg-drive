@@ -35,9 +35,7 @@ internal val HOME_SECTION_ORDER = listOf(
  */
 internal val MENU_SHORTCUT_LABELS = listOf(
     "Transfers",
-    "Storage overview",
     "Auto backup",
-    "Recent",
     "Starred",
     "Offline files",
     "Cleanup",
@@ -45,13 +43,7 @@ internal val MENU_SHORTCUT_LABELS = listOf(
 
 /** Grouped Settings cards, in display order. One Settings heading on Menu. */
 internal val SETTINGS_GROUP_TITLES = listOf(
-    "Appearance",
-    "Account",
-    "Security",
-    "Phone storage",
-    "Permissions",
-    "About",
-    "Danger zone",
+    "Privacy", "Look", "Files", "About", "Updates", "Danger zone",
 )
 
 internal const val SETTINGS_HEADING_COUNT = 1

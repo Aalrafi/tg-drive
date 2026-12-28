@@ -7,6 +7,7 @@ import androidx.core.content.FileProvider
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -70,6 +71,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
@@ -162,7 +164,24 @@ class MainActivity : ComponentActivity() {
         // before anything else can crash; handler chains to the default.
         CrashCapture.install(this, BuildConfig.VERSION_NAME)
         setContent {
-            TeleDriveNextApp()
+            // 1.2.6: draw the logo splash on the FIRST frame, create the
+            // ViewModel (TDLib client, vault, stores) only after it.
+            // Creating it as a default parameter blocked the first frame
+            // for seconds: plain black screen, splash logo never seen.
+            var started by remember { mutableStateOf(false) }
+            if (!started) {
+                MaterialTheme(colorScheme = TeleDriveDarkScheme) {
+                    CompositionLocalProvider(LocalAppDark provides true) {
+                        SplashScreen()
+                    }
+                }
+                LaunchedEffect(Unit) {
+                    androidx.compose.runtime.withFrameNanos { }
+                    started = true
+                }
+            } else {
+                TeleDriveNextApp()
+            }
         }
     }
 
@@ -186,7 +205,7 @@ private fun TeleDriveNextApp(viewModel: TelegramAuthViewModel = viewModel()) {
         AppThemeMode.System -> isSystemInDarkTheme()
     }
     val resolvedAccent = resolvedAccentArgb(appearance.accentArgb, darkTheme)
-    val accent = Color(resolvedAccent)
+    val accent = if (appearance.iconArgb != 0L) Color(appearance.iconArgb) else Color(resolvedAccent)
     val context = LocalContext.current
     val appLockStore = remember { AppLockStore(context) }
     var appLockSettings by remember { mutableStateOf(appLockStore.settings()) }
@@ -379,23 +398,22 @@ private fun AuthScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 22.dp, vertical = 30.dp)
-                .padding(top = 24.dp),
+                .padding(horizontal = 18.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            TeleDriveLogo()
-            Spacer(modifier = Modifier.height(18.dp))
+            TeleDriveLogo(size = 56.dp)
+            Spacer(modifier = Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "TG ",
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
                     text = "Drive",
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = accentColor(),
                 )
@@ -413,15 +431,15 @@ private fun AuthScreen(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "Your private Telegram cloud drive",
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(14.dp))
             FeatureRow()
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             if (error != null) {
                 ErrorCard(error = error, onDismiss = viewModel::clearError)
@@ -440,7 +458,7 @@ private fun AuthScreen(
                 color = Color(DesignTokens.surface(dark)),
                 shadowElevation = 0.dp,
             ) {
-                Column(modifier = Modifier.padding(horizontal = 22.dp, vertical = 24.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
                     when {
                         showPhoneEntry -> PhoneEntry(
                             title = "Use a different number",
@@ -449,7 +467,6 @@ private fun AuthScreen(
                                 showPhoneEntry = false
                                 viewModel.submitPhoneNumber(phone)
                             },
-                            onQr = null,
                             onCancel = { showPhoneEntry = false },
                         )
 
@@ -459,7 +476,6 @@ private fun AuthScreen(
                             title = "Welcome Back",
                             message = "Continue with your Telegram account",
                             onSubmit = viewModel::submitPhoneNumber,
-                            onQr = viewModel::requestQrCodeAuthentication,
                             onCancel = null,
                         )
                         state is TelegramAuthState.WaitCode -> CodeEntry(
@@ -493,7 +509,7 @@ private fun AuthScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = "Secured by Telegram MTProto · ${AppFoundation.PHASE_LABEL}",
                 style = MaterialTheme.typography.bodySmall,
@@ -541,7 +557,7 @@ private fun FeatureItem(iconRes: Int, title: String, subtitle: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier
-                .size(34.dp)
+                .size(28.dp)
                 .clip(CircleShape)
                 .background(accentColor().copy(alpha = 0.14f))
                 .border(1.dp, accentColor().copy(alpha = 0.35f), CircleShape),
@@ -551,18 +567,18 @@ private fun FeatureItem(iconRes: Int, title: String, subtitle: String) {
                 painter = painterResource(id = iconRes),
                 contentDescription = title,
                 tint = accentColor(),
-                modifier = Modifier.size(19.dp),
+                modifier = Modifier.size(16.dp),
             )
         }
-        Spacer(modifier = Modifier.height(7.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = title,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Text(
             text = subtitle,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -573,7 +589,7 @@ private fun FeatureDivider() {
     Box(
         modifier = Modifier
             .width(1.dp)
-            .height(48.dp)
+            .height(36.dp)
             .background(MaterialTheme.colorScheme.outline),
     )
 }
@@ -595,19 +611,52 @@ private fun ApiCredentialsEntry(viewModel: TelegramAuthViewModel) {
     // entirely and go straight to phone-number entry. TDLib cannot start
     // without an api_id/api_hash, so first-time setup stays here as an
     // advanced one-time step — no credentials are built into the app.
-    SectionTitle("Sign in with your number")
-    BodyText(
-        "One-time advanced setup: create your own app at " +
-            "my.telegram.org → API development tools, then enter the " +
-            "api_id and api_hash here on your phone. Do not send them in " +
-            "chat. After this once, login is just your number + code.",
+    val uriHandler = LocalUriHandler.current
+    var showHelp by remember { mutableStateOf(false) }
+    Text(
+        text = "Sign in with your number",
+        fontSize = 19.sp,
+        lineHeight = 23.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onBackground,
     )
-    Spacer(modifier = Modifier.height(8.dp))
-    BodyText(
-        "They are stored encrypted on this device with Android Keystore " +
-            "and never leave the phone.",
+    Spacer(modifier = Modifier.height(6.dp))
+    Text(
+        text = if (showHelp) "ⓘ How to get api_id / api_hash  ▴" else "ⓘ How to get api_id / api_hash  ▾",
+        fontSize = 13.sp,
+        lineHeight = 17.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = accentColor(),
+        modifier = Modifier.clickable { showHelp = !showHelp },
     )
-    Spacer(modifier = Modifier.height(18.dp))
+    if (showHelp) {
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "my.telegram.org ↗",
+            fontSize = 14.sp,
+            lineHeight = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = accentColor(),
+            textDecoration = TextDecoration.Underline,
+            modifier = Modifier.clickable { uriHandler.openUri("https://my.telegram.org") },
+        )
+        listOf(
+            "1. Tap the link above and sign in with your number.",
+            "2. Open API development tools.",
+            "3. Create an app (any name) if asked.",
+            "4. Copy api_id and api_hash into the boxes below.",
+            "5. Never share them in chat. Next time: number + code only.",
+            "Stored encrypted on this phone (Android Keystore).",
+        ).forEach { point ->
+            Text(
+                text = point,
+                fontSize = 13.sp,
+                lineHeight = 17.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    Spacer(modifier = Modifier.height(12.dp))
     OutlinedTextField(
         value = apiId,
         onValueChange = { apiId = it.filter(Char::isDigit) },
@@ -616,7 +665,7 @@ private fun ApiCredentialsEntry(viewModel: TelegramAuthViewModel) {
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth(),
     )
-    Spacer(modifier = Modifier.height(12.dp))
+    Spacer(modifier = Modifier.height(10.dp))
     OutlinedTextField(
         value = apiHash,
         onValueChange = { apiHash = it.trim() },
@@ -630,7 +679,7 @@ private fun ApiCredentialsEntry(viewModel: TelegramAuthViewModel) {
         Spacer(modifier = Modifier.height(10.dp))
         Text(text = localError.orEmpty(), color = ErrorRed)
     }
-    Spacer(modifier = Modifier.height(18.dp))
+    Spacer(modifier = Modifier.height(14.dp))
     Button(
         onClick = {
             localError = if (viewModel.saveCredentials(apiId, apiHash)) {
@@ -650,7 +699,6 @@ private fun PhoneEntry(
     title: String,
     message: String,
     onSubmit: (String) -> Unit,
-    onQr: (() -> Unit)?,
     onCancel: (() -> Unit)?,
 ) {
     val countries = listOf(
@@ -664,47 +712,6 @@ private fun PhoneEntry(
     var selectedCountry by remember { mutableStateOf(countries.first()) }
     var countryMenuExpanded by remember { mutableStateOf(false) }
     var localNumber by remember { mutableStateOf("") }
-    var qrSelected by remember { mutableStateOf(false) }
-
-    if (onQr != null) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(50))
-                .padding(5.dp),
-        ) {
-            SegmentButton(
-                text = "Phone",
-                selected = !qrSelected,
-                modifier = Modifier.weight(1f),
-                onClick = { qrSelected = false },
-            )
-            SegmentButton(
-                text = "Other device",
-                selected = qrSelected,
-                modifier = Modifier.weight(1f),
-                onClick = { qrSelected = true },
-            )
-        }
-        Spacer(modifier = Modifier.height(24.dp))
-    }
-
-    if (qrSelected && onQr != null) {
-        SectionTitle("Confirm on another device")
-        BodyText(
-            "Telegram creates a confirmation link for a device that is already signed in. " +
-                "Generate the link, then open or copy it.",
-        )
-        Spacer(modifier = Modifier.height(20.dp))
-        PrimaryActionButton(text = "Generate confirmation link", onClick = onQr)
-        Spacer(modifier = Modifier.height(8.dp))
-        TextButton(onClick = { qrSelected = false }, modifier = Modifier.fillMaxWidth()) {
-            Text("Use phone number instead")
-        }
-        return
-    }
 
     Text(
         text = title,
@@ -818,7 +825,7 @@ private fun SegmentButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.pressScale(0.97f).height(48.dp),
+        modifier = modifier.pressScale(0.97f).height(36.dp),
         shape = RoundedCornerShape(50),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (selected) accentColor() else Color.Transparent,
@@ -875,7 +882,7 @@ private fun CodeEntry(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
         modifier = Modifier.fillMaxWidth(),
     )
-    Spacer(modifier = Modifier.height(18.dp))
+    Spacer(modifier = Modifier.height(14.dp))
     Button(onClick = { onSubmit(code) }, modifier = Modifier.fillMaxWidth()) {
         Text("Verify code")
     }
@@ -921,7 +928,7 @@ private fun PasswordEntry(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         modifier = Modifier.fillMaxWidth(),
     )
-    Spacer(modifier = Modifier.height(18.dp))
+    Spacer(modifier = Modifier.height(14.dp))
     Button(onClick = { onSubmit(password) }, modifier = Modifier.fillMaxWidth()) {
         Text("Verify password")
     }
@@ -1026,8 +1033,18 @@ private fun ReadyState(
             "are the next phase and are not connected yet.",
     )
     Spacer(modifier = Modifier.height(18.dp))
-    OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
+    var showLogoutConfirm by remember { mutableStateOf(false) }
+    OutlinedButton(onClick = { showLogoutConfirm = true }, modifier = Modifier.fillMaxWidth()) {
         Text("Sign out")
+    }
+    if (showLogoutConfirm) {
+        AlertDialog(
+            onDismissRequest = { showLogoutConfirm = false },
+            title = { Text("Log out?") },
+            text = { Text("Are you sure you want to log out?") },
+            confirmButton = { Button(onClick = { showLogoutConfirm = false; onLogout() }) { Text("Yes") } },
+            dismissButton = { TextButton(onClick = { showLogoutConfirm = false }) { Text("No") } },
+        )
     }
 }
 
@@ -1035,7 +1052,7 @@ private fun ReadyState(
 private fun ClosedState(onRestart: () -> Unit) {
     SectionTitle("Telegram engine closed")
     BodyText("The local Telegram engine is closed. Restart it to continue sign-in.")
-    Spacer(modifier = Modifier.height(18.dp))
+    Spacer(modifier = Modifier.height(14.dp))
     Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) {
         Text("Restart Telegram engine")
     }

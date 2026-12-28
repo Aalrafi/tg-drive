@@ -17,8 +17,8 @@ android {
         applicationId = "com.rafi.teledrivenext"
         minSdk = 26
         targetSdk = 37
-        versionCode = 37
-        versionName = "1.1.0"
+        versionCode = 50
+        versionName = "1.2.7"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")

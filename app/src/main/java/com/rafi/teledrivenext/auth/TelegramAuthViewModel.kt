@@ -916,6 +916,7 @@ _localMessage.value = "Now in ${channel.displayName}."
         return targets
     }
     fun refreshDriveFiles() = client.refreshDriveFiles()
+    fun clearFilesError() = client.clearFilesError()
     // ---- Downloads on phone (0.9.7): Download/TG Drive, no double copy ----
 
     fun refreshDownloads() {

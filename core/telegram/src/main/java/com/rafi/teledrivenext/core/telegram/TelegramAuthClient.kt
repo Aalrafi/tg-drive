@@ -761,6 +761,15 @@ class TelegramAuthClient(
     @Volatile private var refreshToken = 0
     @Volatile private var refreshPending = false
     @Volatile private var refreshInFlight = false
+    @Volatile private var chatRecoveryTried = false
+    fun clearFilesError() { _filesError.value = null }
+    private fun isChatNotFound(m: String) = m.contains("Chat not found", true) || m.contains("chat not found", true)
+    private fun recoverStorageChat(staleChatId: Long) {
+        validateStorageChat(staleChatId) { candidate ->
+            if (candidate != null) { _filesError.value = null; refreshDriveFiles() }
+            else searchStorageCandidates()
+        }
+    }
 
     fun refreshDriveFiles() {
         val chatId = storageChatId ?: return
@@ -783,6 +792,7 @@ class TelegramAuthClient(
             if (refreshPending) { refreshPending = false; refreshDriveFiles() }
             result.fold(
                 onSuccess = { files ->
+                    chatRecoveryTried = false
                     _driveFiles.value = files
                     _channelStats.value = _channelStats.value +
                         (chatId to ChannelFileStats.of(chatId, files))
@@ -791,9 +801,15 @@ class TelegramAuthClient(
                     }
                 },
                 onFailure = { e ->
-                    // Keep previously loaded files; surface error for retry
-                    // instead of falsely showing an empty drive / 0 B.
-                    _filesError.value = e.message ?: "Could not load files."
+                    val msg = e.message ?: "Could not load files."
+                    if (isChatNotFound(msg) && !chatRecoveryTried) {
+                        chatRecoveryTried = true
+                        recoverStorageChat(chatId)
+                    } else {
+                        _filesError.value = if (isChatNotFound(msg))
+                            "Storage channel not found. Open Settings > Account details > Find storage channel again."
+                        else msg
+                    }
                 },
             )
         }

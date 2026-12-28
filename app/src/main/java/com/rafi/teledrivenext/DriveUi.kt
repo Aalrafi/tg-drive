@@ -54,6 +54,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -256,6 +257,7 @@ private fun lightDriveColors() = DriveColors(
     light = true,
 )
 private val LocalDriveColors = staticCompositionLocalOf { lightDriveColors() }
+private val LocalFolderArgb = staticCompositionLocalOf { 0L }
 
 @Composable
 private fun driveColors(): DriveColors = LocalDriveColors.current
@@ -390,7 +392,7 @@ private fun folderCategoryIcon(category: FolderCategory): Int = when (category) 
 /** Colourful two-tone folder, symmetric and perfectly centered. */
 @Composable
 private fun FolderIcon(folder: DriveFolder, size: androidx.compose.ui.unit.Dp) {
-    val base = folderCategoryColor(folder.category)
+    val base = if (LocalFolderArgb.current != 0L) Color(LocalFolderArgb.current) else folderCategoryColor(folder.category)
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val w = this.size.width; val h = this.size.height
@@ -471,6 +473,16 @@ private object DriveListStates {
     val home = LazyListState()
     val files = LazyListState()
     val filesGrid = LazyGridState()
+    // 1.2.6: root and each folder get their OWN scroll state. Sharing one
+    // state meant opening a folder deep in the root list kept the root
+    // scroll offset, so the shorter folder list slowly scrolled/clamped
+    // to the top and the first tap looked ignored (second tap entered).
+    private val folderFiles = mutableMapOf<String, LazyListState>()
+    private val folderGrids = mutableMapOf<String, LazyGridState>()
+    fun filesFor(folderId: String?): LazyListState =
+        if (folderId == null) files else folderFiles.getOrPut(folderId) { LazyListState() }
+    fun gridFor(folderId: String?): LazyGridState =
+        if (folderId == null) filesGrid else folderGrids.getOrPut(folderId) { LazyGridState() }
     val recent = LazyListState()
     val starred = LazyListState()
     val media = LazyListState()
@@ -780,6 +792,10 @@ internal fun DriveScreen(
     LaunchedEffect(showDownloads, showStorage) {
         if (showDownloads || showStorage) viewModel.refreshDownloads()
     }
+    // Back: subpage -> Menu/tab, tab -> Home, exit only from Home.
+    // Registered first so subpage handlers below take priority.
+    BackHandler(enabled = tab == DriveTab.Transfers) { tab = DriveTab.Tools }
+    BackHandler(enabled = tab != DriveTab.Home && tab != DriveTab.Transfers) { tab = DriveTab.Home }
     BackHandler(enabled = showBackup) { showBackup = false }
     BackHandler(enabled = showStorage) { showStorage = false }
     BackHandler(enabled = showDownloads) { showDownloads = false }
@@ -920,7 +936,7 @@ internal fun DriveScreen(
     }
 
     val appDark = LocalAppDark.current
-    val canvasColor = if (appDark) Color(DesignTokens.DarkBg) else Color(DesignTokens.LightBg)
+    val canvasColor = if (appearance.backgroundArgb != 0L) Color(appearance.backgroundArgb) else if (appDark) Color(DesignTokens.DarkBg) else Color(DesignTokens.LightBg)
 
     fun selectDestination(destination: String) {
         // 1.0.1: every tab/destination tap clears ALL subpages first.
@@ -994,7 +1010,7 @@ internal fun DriveScreen(
 
     @Composable
     fun DriveContent() {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().background(canvasColor)) {
                 if (error != null) {
                     ErrorBanner(error) { viewModel.clearError() }
                     Spacer(Modifier.height(10.dp))
@@ -1014,7 +1030,7 @@ internal fun DriveScreen(
                     }
                     Spacer(Modifier.height(10.dp))
                 }
-                if (filesError != null && readySetup != null) {
+                if (filesError != null && readySetup != null && view == DriveView.Main && !showBackup && tab != DriveTab.Tools && tab != DriveTab.Transfers) {
                     GlassCard(Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
                             verticalAlignment = Alignment.CenterVertically) {
@@ -1027,6 +1043,7 @@ internal fun DriveScreen(
                             TextButton(onClick = viewModel::refreshDriveFiles) {
                                 Text(strings.retry)
                             }
+                            TextButton(onClick = viewModel::clearFilesError) { Text("Dismiss") }
                         }
                     }
                     Spacer(Modifier.height(10.dp))
@@ -1071,7 +1088,7 @@ internal fun DriveScreen(
                 // (LazyColumn / verticalScroll) could be measured with
                 // unbounded height and crash. Box(weight(1f)) guarantees a
                 // finite max height for every screen.
-                Box(Modifier.weight(1f).fillMaxWidth()
+                Box(Modifier.weight(1f).fillMaxWidth().background(canvasColor)
                     .clipToBounds()
                     .screenEnter(screenKey, screenDirection)) {
                 key(screenKey) {
@@ -1247,7 +1264,7 @@ internal fun DriveScreen(
                             SearchBar(query, strings.searchHint) { query = it }
                             Spacer(Modifier.height(12.dp))
                         }
-                        Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+                        Box(Modifier.weight(1f).fillMaxWidth().background(canvasColor).clipToBounds()) {
                         when (tab) {
                             DriveTab.Home -> HomeContent(
                                 strings = strings, files = files, loading = filesLoading,
@@ -1345,8 +1362,9 @@ internal fun DriveScreen(
                                 relabelStopping = relabelStopping,
                                 onRelabel = viewModel::runRelabel,
                                 onStopRelabel = viewModel::stopRelabel,
-                            ) {
-                                SettingsContent(
+                            ) { openState, onSubpageChanged ->
+                                SettingsContent(openState = openState,
+                                onSubpageChanged = onSubpageChanged,
                                 strings = strings, accountName = account?.displayName,
                                 username = account?.username, storageTitle = readySetup.title,
                                 textSize = textSize,
@@ -1368,6 +1386,7 @@ internal fun DriveScreen(
                                 appearance = appearance,
                                 onAppearance = viewModel::setAppearance,
                                 onKillSwitch = { showKillSwitch = true },
+                                onOpenDownloads = { showDownloads = true },
                                 )
                             }
                         }
@@ -1387,6 +1406,7 @@ internal fun DriveScreen(
         CompositionLocalProvider(
             LocalMotionEnabled provides motionOn,
             LocalDriveColors provides driveColorsNow,
+            LocalFolderArgb provides appearance.folderArgb,
             LocalStarred provides folderState.starred,
             LocalToggleStar provides remember(viewModel) { viewModel::toggleStar },
             LocalThumbnailLoader provides remember(viewModel) { viewModel::loadThumbnail },
@@ -1497,7 +1517,7 @@ internal fun DriveScreen(
             } else {
                 Box(Modifier.fillMaxSize().background(canvasColor)) {
         Scaffold(
-            containerColor = Color.Transparent,
+            containerColor = canvasColor,
             topBar = {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -1606,11 +1626,9 @@ internal fun DriveScreen(
                                     ).forEach { (destination, icon, label) ->
                                         val iconLabel = icon to label
                                         val selected = selectedDestination == destination
-                                        val navFg by animateColorAsState(
-                                            if (selected) accentColor()
+                                        val navFg = if (selected) accentColor()
                                             else if (appDark) Color(DesignTokens.DarkTextSecondary)
-                                            else Color(DesignTokens.LightTextSecondary),
-                                            tween(DesignTokens.MotionMs), label = "navFg")
+                                            else Color(DesignTokens.LightTextSecondary)
                                         Column(
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             modifier = Modifier.weight(1f)
@@ -1657,20 +1675,8 @@ internal fun DriveScreen(
                     !showCleanup && !showKillSwitch && galleryKind == null &&
                     view == DriveView.Main && readySetup != null &&
                     tab != DriveTab.Tools
-                AnimatedVisibility(
-                    visible = fabVisible,
-                    enter = if (motionOn) scaleIn(
-                        spring(dampingRatio = 0.6f, stiffness = 550f),
-                        initialScale = 0.6f) + fadeIn(tween(DesignTokens.MotionMs))
-                    else EnterTransition.None,
-                    exit = if (motionOn) scaleOut(tween(DesignTokens.MotionFastMs),
-                        targetScale = 0.6f) + fadeOut(tween(DesignTokens.MotionFastMs))
-                    else ExitTransition.None,
-                ) {
-                    val fabIconRotation by animateFloatAsState(
-                        if (showNewSheet) 45f else 0f,
-                        spring(dampingRatio = 0.65f, stiffness = 600f),
-                        label = "fabIcon")
+                if (fabVisible) {
+                    val fabIconRotation = if (showNewSheet) 45f else 0f
                     Surface(
                         shape = CircleShape, color = Color.Transparent,
                         shadowElevation = DesignTokens.ElevationNavDp.dp,
@@ -1709,18 +1715,8 @@ internal fun DriveScreen(
                                 lastSelected = selectedNow
                             }
                         }
-                        AnimatedVisibility(
-                            visible = selectedIds.isNotEmpty(),
-                            modifier = Modifier.align(Alignment.BottomCenter),
-                            enter = if (motionOn) slideInVertically(
-                                tween(DesignTokens.MotionSlowMs)) { it } +
-                                fadeIn(tween(DesignTokens.MotionMs))
-                            else EnterTransition.None,
-                            exit = if (motionOn) slideOutVertically(
-                                tween(DesignTokens.MotionMs)) { it } +
-                                fadeOut(tween(DesignTokens.MotionFastMs))
-                            else ExitTransition.None,
-                        ) {
+                        if (selectedIds.isNotEmpty()) {
+                          Box(Modifier.align(Alignment.BottomCenter)) {
                             val selectedFiles =
                                 selectedNow.ifEmpty { lastSelected }
                             GlassCard(
@@ -1762,6 +1758,7 @@ internal fun DriveScreen(
                                     }
                                 }
                             }
+                          }
                         }
                     }
                 }
@@ -2149,10 +2146,6 @@ private fun DriveSidebar(
             Triple("tools", R.drawable.ic_tools, strings.tools),
         ).forEach { (destination, icon, label) ->
             val isSelected = selected == destination
-            val sideIconScale by animateFloatAsState(
-                if (isSelected) 1.12f else 1f,
-                spring(dampingRatio = 0.6f, stiffness = 600f),
-                label = "sideIcon")
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                     .pressScale(0.97f)
@@ -2164,9 +2157,7 @@ private fun DriveSidebar(
             ) {
                 Icon(painterResource(icon), label,
                     tint = if (isSelected) onAccentColor() else colors.subText,
-                    modifier = Modifier.size(21.dp).graphicsLayer {
-                        scaleX = sideIconScale; scaleY = sideIconScale
-                    })
+                    modifier = Modifier.size(21.dp))
                 Spacer(Modifier.width(12.dp))
                 Text(label,
                     color = if (isSelected) onAccentColor() else colors.text,
@@ -2267,18 +2258,15 @@ private fun FileListView(
                     1.dp, driveColors().cardBorder),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    FilterChip(label = "All years", selected = yearFilter == null) {
+                ChipRow(
+                    listOf(Triple("All years", yearFilter == null) {
                         yearFilter = null; monthFilter = null
-                    }
-                    years.forEach { year ->
-                        FilterChip(label = year.toString(), selected = yearFilter == year) {
+                    }) + years.map { year ->
+                        Triple(year.toString(), yearFilter == year) {
                             yearFilter = if (yearFilter == year) null else year
                             monthFilter = null
                         }
-                    }
-                }
+                    })
             }
             if (yearFilter != null) {
                 Spacer(Modifier.height(8.dp))
@@ -2289,18 +2277,14 @@ private fun FileListView(
                         1.dp, driveColors().cardBorder),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        FilterChip(label = "All months", selected = monthFilter == null) {
+                    ChipRow(
+                        listOf(Triple("All months", monthFilter == null) {
                             monthFilter = null
-                        }
-                        MONTH_LABELS_EN.forEachIndexed { index, name ->
-                            FilterChip(label = name.take(3),
-                                selected = monthFilter == index + 1) {
+                        }) + MONTH_LABELS_EN.mapIndexed { index, name ->
+                            Triple(name.take(3), monthFilter == index + 1) {
                                 monthFilter = if (monthFilter == index + 1) null else index + 1
                             }
-                        }
-                    }
+                        })
                 }
             }
             if (places.isNotEmpty()) {
@@ -2312,18 +2296,14 @@ private fun FileListView(
                         1.dp, driveColors().cardBorder),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        FilterChip(label = "All places", selected = placeFilter == null) {
+                    ChipRow(
+                        listOf(Triple("All places", placeFilter == null) {
                             placeFilter = null
-                        }
-                        places.forEach { (place, count) ->
-                            FilterChip(label = "$place ($count)",
-                                selected = placeFilter == place) {
+                        }) + places.map { (place, count) ->
+                            Triple("$place ($count)", placeFilter == place) {
                                 placeFilter = if (placeFilter == place) null else place
                             }
-                        }
-                    }
+                        })
                 }
             }
         }
@@ -2402,25 +2382,52 @@ private fun FileListView(
     }
 }
 
+/** Chip row that always fills the width evenly (no empty gap on the
+ *  right) when the chips fit, and scrolls horizontally when they do
+ *  not (e.g. large font). Text never wraps or breaks. */
 @Composable
-private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    val chipColor by animateColorAsState(
-        if (selected) accentColor() else driveColors().chip,
-        tween(DesignTokens.MotionMs), label = "chipColor")
-    val chipText by animateColorAsState(
-        if (selected) onAccentColor() else driveColors().text,
-        tween(DesignTokens.MotionMs), label = "chipText")
+private fun ChipRow(items: List<Triple<String, Boolean, () -> Unit>>) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(4.dp)) {
+        val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+        val estimated = items.sumOf {
+            maxOf(48.0, it.first.length * 5.8 * fontScale + 20.0)
+        } + (items.size - 1).coerceAtLeast(0) * 4.0
+        if (estimated <= maxWidth.value) {
+            Row(Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                items.forEach { (label, selected, onClick) ->
+                    FilterChip(label, selected, Modifier.weight(1f), onClick)
+                }
+            }
+        } else {
+            Row(Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                items.forEach { (label, selected, onClick) ->
+                    FilterChip(label, selected, Modifier, onClick)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterChip(label: String, selected: Boolean,
+    modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val chipColor = if (selected) accentColor() else driveColors().chip
+    val chipText = if (selected) onAccentColor() else driveColors().text
     Surface(
         shape = RoundedCornerShape(50),
         color = chipColor,
-        modifier = Modifier.heightIn(min = DesignTokens.ButtonHeightDp.dp)
+        modifier = modifier.heightIn(min = DesignTokens.ButtonHeightDp.dp)
             .pressScale(0.94f).clickable(onClick = onClick),
     ) {
         Text(label, color = chipText,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+            maxLines = 1, softWrap = false,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp))
     }
 }
 
@@ -2438,18 +2445,8 @@ private fun TransferBanner(
     // Keep the last transfer so the exit animation still has content.
     var lastActive by remember { mutableStateOf(transfer) }
     SideEffect { if (transfer != null) lastActive = transfer }
-    AnimatedVisibility(
-        visible = enabled && transfer != null,
-        // In-flow expand only. A slide drew the banner over the screen
-        // below and left it covering titles after a tab switch.
-        enter = if (motionOn) expandVertically(tween(DesignTokens.MotionMs)) +
-            fadeIn(tween(DesignTokens.MotionFastMs))
-        else EnterTransition.None,
-        exit = if (motionOn) shrinkVertically(tween(DesignTokens.MotionFastMs)) +
-            fadeOut(tween(DesignTokens.MotionFastMs))
-        else ExitTransition.None,
-        modifier = Modifier.fillMaxWidth().clipToBounds(),
-    ) {
+    if (enabled && transfer != null) {
+      Box(Modifier.fillMaxWidth().clipToBounds()) {
     (transfer ?: lastActive)?.let { active ->
         // In-flow compact strip: takes layout space above the list and
         // never overlays file names. Pause/Cancel stay available.
@@ -2520,6 +2517,7 @@ private fun TransferBanner(
             Spacer(Modifier.height(8.dp))
         }
     }
+      }
     }
 }
 
@@ -3489,7 +3487,7 @@ private fun HomeContent(
                         1.dp, driveColors().cardBorder),
                     shadowElevation = 0.dp,
                     modifier = Modifier.fillMaxWidth().appearOnce("home-storage", 0)
-                        .pressScale(0.99f).clickable(onClick = onOpenStorage),
+                        ,
                 ) {
                     Column(Modifier.padding(DesignTokens.SpaceXlDp.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -3913,35 +3911,9 @@ private fun FilesContent(
                 1.dp, driveColors().cardBorder),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.horizontalScroll(rememberScrollState())
-                    .padding(4.dp),
-            ) {
-                DriveCategory.entries.forEach { cat ->
-                    val selected = cat == category
-                    val catColor by animateColorAsState(
-                        if (selected) accentColor() else driveColors().chip,
-                        tween(DesignTokens.MotionMs), label = "catColor")
-                    val catText by animateColorAsState(
-                        if (selected) onAccentColor() else driveColors().text,
-                        tween(DesignTokens.MotionMs), label = "catText")
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = catColor,
-                        modifier = Modifier.heightIn(min = DesignTokens.ButtonHeightDp.dp)
-                            .pressScale(0.94f)
-                            .clickable { onCategory(cat) },
-                    ) {
-                        Text(cat.name, color = catText,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (selected) FontWeight.SemiBold
-                                else FontWeight.Medium,
-                            maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
-                    }
-                }
-            }
+            ChipRow(DriveCategory.entries.map { cat ->
+                Triple(cat.name, cat == category) { onCategory(cat) }
+            })
         }
         if (category == DriveCategory.Videos || category == DriveCategory.Photos) {
             Spacer(Modifier.height(8.dp))
@@ -4060,7 +4032,7 @@ private fun FilesContent(
                 }
             }
             gridView -> LazyVerticalGrid(
-                state = DriveListStates.filesGrid,
+                state = DriveListStates.gridFor(currentFolder?.id),
                 columns = GridCells.Fixed(2),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -4091,7 +4063,7 @@ private fun FilesContent(
                 }
             }
             else -> LazyColumn(
-                state = DriveListStates.files,
+                state = DriveListStates.filesFor(currentFolder?.id),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(top = 6.dp, bottom = DRIVE_LIST_BOTTOM_PADDING_DP.dp),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -4439,16 +4411,38 @@ private fun ToolsContent(
     relabelRunning: Boolean = false,
     relabelStopping: Boolean = false,
     onRelabel: () -> Unit = {}, onStopRelabel: () -> Unit = {},
-    settings: @Composable () -> Unit,
+    settings: LazyListScope.(openState: androidx.compose.runtime.MutableState<String?>, onSubpageChanged: (Boolean) -> Unit) -> Unit,
 ) {
+    var settingsSubpage by remember { mutableStateOf(false) }
+    val settingsOpen = remember { mutableStateOf<String?>(null) }
     val relabelProgress by viewModel.relabelProgress.collectAsState()
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(bottom = DRIVE_LIST_BOTTOM_PADDING_DP.dp),
+    if (settingsSubpage) {
+        // Dedicated full-screen opaque subpage: Menu list not composed,
+        // and not inside the Menu scroll column.
+        // Content stays at the TOP, never vertically centred:
+        // little text must not leave empty space above it.
+        LazyColumn(Modifier.fillMaxSize().background(driveColors().canvas)
+            .clipToBounds(),
+            verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Top),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)) {
+            settings(settingsOpen) { settingsSubpage = it }
+        }
+        return
+    }
+    // 1.2.6: LazyColumn, not Column+verticalScroll. The eager column
+    // composed/drew every Menu+Settings card on every scroll frame and
+    // text ghosted/overlapped while scrolling on owner's phone. Lazy
+    // items with stable keys: only visible cards compose, clipped.
+    LazyColumn(
+        Modifier.fillMaxSize().background(driveColors().canvas).clipToBounds(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = DRIVE_LIST_BOTTOM_PADDING_DP.dp),
     ) {
+      item(key = "menu-title", contentType = "header") {
         Text(strings.tools, style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.ExtraBold, color = driveColors().text)
+      }
+      item(key = "menu-profile", contentType = "card") {
         // Menu profile card: real Telegram name/photo when available,
         // real storage total, no invented quota.
         Surface(
@@ -4501,22 +4495,20 @@ private fun ToolsContent(
                 TeleDriveLogo(size = 40.dp)
             }
         }
+      }
+      item(key = "menu-shortcuts", contentType = "card") {
         GlassCard(Modifier.fillMaxWidth()) {
             Column {
                 val shortcuts = listOf(
                     Triple(R.drawable.ic_transfers, MENU_SHORTCUT_LABELS[0],
                         "Uploads, downloads and backup progress") to onOpenTransfers,
-                    Triple(R.drawable.ic_cloud, MENU_SHORTCUT_LABELS[1],
-                        "Totals, categories, per-folder usage") to onOpenStorage,
-                    Triple(R.drawable.ic_upload, MENU_SHORTCUT_LABELS[2],
+                    Triple(R.drawable.ic_upload, MENU_SHORTCUT_LABELS[1],
                         "Gallery, screenshots and folders, automatically") to onOpenBackup,
-                    Triple(R.drawable.ic_recent, MENU_SHORTCUT_LABELS[3],
-                        "Newest files first") to onOpenRecent,
-                    Triple(R.drawable.ic_star, MENU_SHORTCUT_LABELS[4],
+                    Triple(R.drawable.ic_star, MENU_SHORTCUT_LABELS[2],
                         "Files you starred on this phone") to onOpenStarred,
-                    Triple(R.drawable.ic_download, MENU_SHORTCUT_LABELS[5],
+                    Triple(R.drawable.ic_download, MENU_SHORTCUT_LABELS[3],
                         "Downloads saved on this phone (Download/TG Drive)") to onOpenDownloads,
-                    Triple(R.drawable.ic_cloud, MENU_SHORTCUT_LABELS[6],
+                    Triple(R.drawable.ic_cloud, MENU_SHORTCUT_LABELS[4],
                         "Duplicates and large files") to onOpenCleanup,
                 )
                 shortcuts.forEachIndexed { index, (item, action) ->
@@ -4548,58 +4540,14 @@ private fun ToolsContent(
                 }
             }
         }
-        GlassCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(18.dp)) {
-                Text("Date labels for old files",
-                    color = driveColors().text, fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "Add the taken-date label (like new uploads show) to " +
-                        "files already in cloud, and remove the old machine " +
-                        "line. Captions are edited in place — nothing is " +
-                        "re-uploaded or deleted. Safe to run again. The result shows "
-                        + "how many came from your phone, the file name, or "
-                        + "the upload date (marked Uploaded).",
-                    color = driveColors().subText,
-                    style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(12.dp))
-                if (relabelRunning) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(color = accentColor(),
-                                modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(12.dp))
-                            Text(relabelProgress ?: "Adding date labels…",
-                                color = driveColors().text,
-                                modifier = Modifier.weight(1f),
-                                maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                        Button(onClick = onStopRelabel, enabled = !relabelStopping,
-                            modifier = Modifier.fillMaxWidth()
-                                .heightIn(min = DesignTokens.ButtonHeightDp.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = ErrorRed)) {
-                            Text(if (relabelStopping) "Stopping…" else "Stop")
-                        }
-                    }
-                } else {
-                    Button(onClick = onRelabel,
-                        modifier = Modifier.fillMaxWidth()
-                            .heightIn(min = DesignTokens.ButtonHeightDp.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = accentColor())) {
-                        Text("Add date labels to old files",
-                            fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
+      }
+      item(key = "menu-settings-title", contentType = "header") {
         Text(strings.settings, style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.ExtraBold, color = driveColors().text,
             modifier = Modifier.padding(top = 6.dp))
-        settings()
+      }
+        settings(settingsOpen) { settingsSubpage = it }
+      item(key = "menu-credit", contentType = "header") {
         Text(
             "TG Drive · Developed with AI, guided by Abdullah Al Rafi",
             color = driveColors().subText,
@@ -4607,11 +4555,41 @@ private fun ToolsContent(
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
+      }
     }
 }
 
 @Composable
-private fun SettingsContent(
+private fun SettingsNavCard(icon: Int, title: String, subtitle: String,
+    expanded: Boolean, onClick: () -> Unit) {
+    Surface(shape = RoundedCornerShape(24.dp), color = driveColors().elevated,
+        border = androidx.compose.foundation.BorderStroke(1.dp, driveColors().cardBorder),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 15.dp)
+            .heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp))
+                .background(accentColor().copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center) {
+                Icon(painterResource(icon), null, tint = accentColor(),
+                    modifier = Modifier.size(25.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, color = driveColors().text, fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, color = driveColors().subText,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Text("›", color = driveColors().subText,
+                style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
+private fun LazyListScope.SettingsContent(
+    openState: androidx.compose.runtime.MutableState<String?>,
     strings: DriveStrings, accountName: String?, username: String?,
     storageTitle: String, textSize: DriveTextSize,
     cacheSizeBytes: Long, downloadedBytes: Long, cloudBytes: Long, fileCount: Int,
@@ -4625,178 +4603,110 @@ private fun SettingsContent(
     appearance: AppearanceSettings,
     onAppearance: (AppearanceSettings) -> Unit,
     onKillSwitch: () -> Unit = {},
+    onOpenDownloads: () -> Unit = {},
+    onSubpageChanged: (Boolean) -> Unit = {},
 ) {
-    var showClearConfirm by remember { mutableStateOf(false) }
-    // NOTE: no verticalScroll/fillMaxSize here — ToolsContent already scrolls.
-    // Nesting a same-direction scrollable with fillMaxSize inside a scrolling
-    // Column crashes with infinite-height measurement (Settings crash).
-    Column(
-        Modifier.fillMaxWidth().padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        SettingsGroupLabel(SETTINGS_GROUP_TITLES[0])
-        AppearanceCard(
-            appearance = appearance,
-            onAppearance = onAppearance,
-            textSize = textSize,
-            onTextSize = onTextSize,
-        )
-        SettingsGroupLabel(SETTINGS_GROUP_TITLES[1])
-        GlassCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(18.dp)) {
-                SettingsTitle(strings.account)
-                Text(accountName ?: "Telegram account", color = driveColors().text,
-                    fontWeight = FontWeight.SemiBold)
-                if (!username.isNullOrBlank()) {
-                    Text("@$username", color = driveColors().subText,
-                        style = MaterialTheme.typography.bodySmall)
-                }
-                Spacer(Modifier.height(12.dp))
-                SettingsTitle(strings.storage)
-                Text("$storageTitle · $fileCount ${strings.files} · ${formatFileSize(cloudBytes)} cloud",
-                    color = driveColors().subText,
-                    style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    "Files showing 0? TG Drive may be using an empty duplicate " +
-                        "channel. Search again and switch to the channel with your files.",
-                    color = driveColors().subText,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = onFindStorageChannel,
-                    modifier = Modifier.fillMaxWidth()
-                        .heightIn(min = DesignTokens.ButtonHeightDp.dp),
-                ) {
-                    Icon(painterResource(R.drawable.ic_search), null,
-                        modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Find storage channel again")
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Folders are saved on this phone only in this version. " +
-                        "Folder sync through the channel is the next phase, so folders " +
-                        "do not appear on another device yet.",
-                    color = driveColors().subText,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
-        SettingsGroupLabel(SETTINGS_GROUP_TITLES[2])
-        AppLockSettingsCard(
-            store = appLockStore,
-            settings = appLockSettings,
-            onSettingsChanged = onAppLockSettingsChanged,
-        )
-        SettingsGroupLabel(SETTINGS_GROUP_TITLES[3])
-        GlassCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(18.dp)) {
-                Text("App cache: ${formatFileSize(cacheSizeBytes)}",
-                    color = driveColors().text, fontWeight = FontWeight.SemiBold)
-                Text(
-                    "Downloaded files on this phone: ${formatFileSize(downloadedBytes)}. " +
-                        "Clearing cache removes upload staging copies and temporary files only — " +
-                        "it never deletes your Telegram login, session, or cloud files. " +
-                        "Use a file's \"Remove download\" to delete its downloaded copy.",
-                    color = driveColors().subText,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Spacer(Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = { showClearConfirm = true },
-                    modifier = Modifier.fillMaxWidth()
-                        .heightIn(min = DesignTokens.ButtonHeightDp.dp),
-                ) {
-                    Icon(painterResource(R.drawable.ic_delete), null,
-                        modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Clear cache")
-                }
-            }
-        }
-        SettingsGroupLabel(SETTINGS_GROUP_TITLES[4])
-        PermissionsCard(
-            permissionTick = permissionTick,
-            onRequestPermissions = onRequestPermissions,
-        )
-        LastCrashCard()
-        SettingsGroupLabel(SETTINGS_GROUP_TITLES[5])
-        GlassCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(18.dp)) {
-                Text(
-                    "TG Drive " + com.rafi.teledrivenext.BuildConfig.VERSION_NAME +
-                        " · Unofficial third-party app using the " +
-                        "Telegram API. Not affiliated with Telegram. Files are stored " +
-                        "as normal documents in your one private storage channel.",
-                    color = driveColors().subText,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "Developed with AI, guided by Abdullah Al Rafi.",
-                    color = driveColors().text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(Modifier.height(14.dp))
-                OutlinedButton(
-                    onClick = onSignOut,
-                    modifier = Modifier.fillMaxWidth()
-                        .heightIn(min = DesignTokens.ButtonHeightDp.dp),
-                ) {
-                    Text(strings.signOut, color = ErrorRed)
-                }
-            }
-        }
-        SettingsGroupLabel(SETTINGS_GROUP_TITLES[6])
-        // Danger zone (0.9.7 kill switch), bottom of Settings.
-        GlassCard(Modifier.fillMaxWidth().border(
-            1.dp, ErrorRed.copy(alpha = 0.6f), RoundedCornerShape(DesignTokens.RadiusCardDp.dp))) {
-            Column(Modifier.padding(18.dp)) {
-                Text("Danger zone", color = ErrorRed,
-                    fontWeight = FontWeight.ExtraBold,
-                    style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "Delete every TG Drive file: all $fileCount cloud files " +
-                        "(${formatFileSize(cloudBytes)}), downloaded phone " +
-                        "copies, folders and stars. No trash, no undo. " +
-                        "Login and channel stay.",
-                    color = driveColors().subText,
-                    style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    onClick = onKillSwitch,
-                    modifier = Modifier.fillMaxWidth()
-                        .heightIn(min = DesignTokens.ButtonHeightDp.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = ErrorRed, contentColor = Color.White),
-                ) { Text("Delete everything…") }
-            }
+    val open = openState.value
+    fun toggle(k: String?) { openState.value = k; onSubpageChanged(k != null) }
+    item(key = "settings-back", contentType = "header") {
+        BackHandler(enabled = open != null) { toggle(null) }
+        if (open != null) {
+            TextButton(onClick = { toggle(null) }) { Text("‹  Settings", color = accentColor(), fontWeight = FontWeight.Bold) }
+            Text(when(open){"security"->"Security";"appearance"->"Appearance";"customize"->"Customize";"storage"->"Storage";"permissions"->"Permissions";"about"->"App info";"updates"->"Check for updates";else->"Settings"},
+                color = driveColors().text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
         }
     }
-    if (showClearConfirm) {
-        AlertDialog(
-            onDismissRequest = { showClearConfirm = false },
+    item(key = "set-g0", contentType = "card") { if (open == null) SettingsGroupLabel(SETTINGS_GROUP_TITLES[0]) }
+    item(key = "set-security", contentType = "card") { if (open == null) SettingsNavCard(R.drawable.ic_lock, "Security", "PIN, biometric, lock", open=="security") { toggle("security") } }
+    item(key = "set-security-open", contentType = "card") { if (open=="security") AppLockSettingsCard(store = appLockStore, settings = appLockSettings, onSettingsChanged = onAppLockSettingsChanged) }
+    item(key = "set-g1", contentType = "card") { if (open == null) SettingsGroupLabel(SETTINGS_GROUP_TITLES[1]) }
+    item(key = "set-appearance", contentType = "card") { if (open == null) SettingsNavCard(R.drawable.ic_star, "Appearance", "Dark, light, or system", open=="appearance") { toggle("appearance") } }
+    item(key = "set-appearance-open", contentType = "card") { if (open=="appearance") AppearanceCard(appearance, onAppearance, textSize, onTextSize, showTheme = true, showCustomize = false) }
+    item(key = "set-customize", contentType = "card") { if (open == null) SettingsNavCard(R.drawable.ic_tools, "Customize", "Colors, text size", open=="customize") { toggle("customize") } }
+    item(key = "set-customize-open", contentType = "card") { if (open=="customize") AppearanceCard(appearance, onAppearance, textSize, onTextSize, showTheme = false, showCustomize = true) }
+    item(key = "set-g2", contentType = "card") { if (open == null) SettingsGroupLabel(SETTINGS_GROUP_TITLES[2]) }
+    item(key = "set-storage", contentType = "card") { if (open == null) SettingsNavCard(R.drawable.ic_cloud, "Storage", "Cache and space", open=="storage") { toggle("storage") } }
+    item(key = "set-storage-open", contentType = "card") { var showClearConfirm by remember { mutableStateOf(false) }
+        if (open=="storage") GlassCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(18.dp)) {
+            Text("Cloud: ${formatFileSize(cloudBytes)} · $fileCount files", color = driveColors().text, fontWeight = FontWeight.SemiBold)
+            Text("App cache: ${formatFileSize(cacheSizeBytes)}", color = driveColors().text)
+            Text("Downloaded on this phone: ${formatFileSize(downloadedBytes)}. Clearing cache never deletes login or cloud files.", color = driveColors().subText, style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(onClick = onOpenStorage, modifier = Modifier.fillMaxWidth().heightIn(min = DesignTokens.ButtonHeightDp.dp)) { Text("Storage overview") }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onFindStorageChannel, modifier = Modifier.fillMaxWidth().heightIn(min = DesignTokens.ButtonHeightDp.dp)) { Text("Find storage channel again") }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { showClearConfirm = true }, modifier = Modifier.fillMaxWidth().heightIn(min = DesignTokens.ButtonHeightDp.dp)) {
+                Icon(painterResource(R.drawable.ic_delete), null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Clear cache") }
+        } }
+        if (showClearConfirm) AlertDialog(onDismissRequest = { showClearConfirm = false },
             title = { Text("Clear cache?") },
-            text = {
-                Text(
-                    "This clears ${formatFileSize(cacheSizeBytes)} of temporary cache " +
-                        "(upload staging copies and thumbnails). Your Telegram login, " +
-                        "session, downloaded files, and cloud files are not deleted.",
-                )
-            },
-            confirmButton = {
-                Button(onClick = { showClearConfirm = false; onClearCache() }) {
-                    Text("Clear cache")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearConfirm = false }) { Text(strings.cancel) }
-            },
-        )
+            text = { Text("This clears ${formatFileSize(cacheSizeBytes)} of temporary cache. Login, downloaded files and cloud files are not deleted.") },
+            confirmButton = { Button(onClick = { showClearConfirm = false; onClearCache() }) { Text("Clear cache") } },
+            dismissButton = { TextButton(onClick = { showClearConfirm = false }) { Text(strings.cancel) } })
     }
+    item(key = "set-g3", contentType = "card") { if (open == null) SettingsGroupLabel(SETTINGS_GROUP_TITLES[3]) }
+    item(key = "set-permissions", contentType = "card") { if (open == null) SettingsNavCard(R.drawable.ic_shield, "Permissions", "Photos, videos, notifications", open=="permissions") { toggle("permissions") } }
+    item(key = "set-permissions-open", contentType = "card") { if (open=="permissions") PermissionsCard(permissionTick = permissionTick, onRequestPermissions = onRequestPermissions) }
+    item(key = "set-about", contentType = "card") { if (open == null) SettingsNavCard(R.drawable.ic_book, "App info", "Version and about", open=="about") { toggle("about") } }
+    item(key = "set-about-open", contentType = "card") { if (open=="about") Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { GlassCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(18.dp)) {
+            Text("TG Drive " + com.rafi.teledrivenext.BuildConfig.VERSION_NAME + " · Unofficial third-party app using the Telegram API. Not affiliated with Telegram. Files are stored as normal documents in your one private storage channel.", color = driveColors().subText)
+            Spacer(Modifier.height(10.dp))
+            Text("Developed with AI, guided by Abdullah Al Rafi.", color = driveColors().text, fontWeight = FontWeight.SemiBold)
+        } }; LastCrashCard() } }
+    item(key = "set-g4", contentType = "card") { if (open == null) SettingsGroupLabel(SETTINGS_GROUP_TITLES[4]) }
+    item(key = "set-updates", contentType = "card") { if (open == null) SettingsNavCard(R.drawable.ic_refresh, "Check for updates", "Latest version on GitHub", open=="updates") { toggle("updates") } }
+    item(key = "set-updates-open", contentType = "card") { if (open=="updates") UpdatesCard() }
+    item(key = "set-logout", contentType = "card") { var showLogoutConfirm by remember { mutableStateOf(false) }
+        if (open == null) SettingsNavCard(R.drawable.ic_close, "Logout", "Sign out of this account", false) { showLogoutConfirm = true }
+        if (showLogoutConfirm) AlertDialog(onDismissRequest = { showLogoutConfirm = false },
+            title = { Text("Log out?") },
+            text = { Text("Are you sure you want to log out?") },
+            confirmButton = { Button(onClick = { showLogoutConfirm = false; onSignOut() }) { Text("Yes") } },
+            dismissButton = { TextButton(onClick = { showLogoutConfirm = false }) { Text("No") } })
+    }
+    item(key = "set-g5", contentType = "card") { if (open == null) SettingsGroupLabel(SETTINGS_GROUP_TITLES[5]) }
+    item(key = "set-danger", contentType = "card") { if (open == null) GlassCard(Modifier.fillMaxWidth().border(1.dp, ErrorRed.copy(alpha = 0.6f), RoundedCornerShape(DesignTokens.RadiusCardDp.dp))) {
+            Column(Modifier.padding(18.dp)) {
+                Text("Danger zone", color = ErrorRed, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(6.dp))
+                Text("Delete every TG Drive file: all $fileCount cloud files (${formatFileSize(cloudBytes)}), downloaded phone copies, folders and stars. No trash, no undo. Login and channel stay.", color = driveColors().subText, style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = onKillSwitch, modifier = Modifier.fillMaxWidth().heightIn(min = DesignTokens.ButtonHeightDp.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ErrorRed, contentColor = Color.White)) { Text("Delete everything…") }
+            }
+        } }
+}
+
+@Composable
+private fun UpdatesCard() {
+    val context = LocalContext.current
+    var status by remember { mutableStateOf("Current version: " + com.rafi.teledrivenext.BuildConfig.VERSION_NAME) }
+    var checking by remember { mutableStateOf(false) }
+    GlassCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(18.dp)) {
+        Text(status, color = driveColors().text)
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = {
+            checking = true; status = "Checking…"
+            Thread {
+                val result = try {
+                    val conn = java.net.URL("https://api.github.com/repos/Aalrafi/tg-drive/releases/latest").openConnection() as java.net.HttpURLConnection
+                    conn.connectTimeout = 10000; conn.readTimeout = 10000
+                    conn.setRequestProperty("Accept", "application/vnd.github+json")
+                    val body = conn.inputStream.bufferedReader().readText()
+                    val tag = Regex("\"tag_name\"\\s*:\\s*\"([^\"]+)\"").find(body)?.groupValues?.get(1) ?: "unknown"
+                    val latest = tag.removePrefix("v")
+                    if (latest == com.rafi.teledrivenext.BuildConfig.VERSION_NAME) "You are on the latest version ($latest)."
+                    else "Latest release: $tag. Open GitHub to download."
+                } catch (e: Exception) { "Could not check. Check internet and try again." }
+                android.os.Handler(android.os.Looper.getMainLooper()).post { status = result; checking = false }
+            }.start()
+        }, enabled = !checking, modifier = Modifier.fillMaxWidth().heightIn(min = DesignTokens.ButtonHeightDp.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = accentColor())) { Text(if (checking) "Checking…" else "Check for updates") }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Aalrafi/tg-drive/releases"))) } },
+            modifier = Modifier.fillMaxWidth().heightIn(min = DesignTokens.ButtonHeightDp.dp)) { Text("Open GitHub releases") }
+    } }
 }
 
 @Composable
@@ -4805,6 +4715,7 @@ private fun AppearanceCard(
     onAppearance: (AppearanceSettings) -> Unit,
     textSize: DriveTextSize,
     onTextSize: (DriveTextSize) -> Unit,
+    showTheme: Boolean = true, showCustomize: Boolean = true,
 ) {
     var hexText by remember(appearance.accentArgb) {
         mutableStateOf(formatHexColor(appearance.accentArgb))
@@ -4815,7 +4726,7 @@ private fun AppearanceCard(
     )
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp)) {
-            Text("Theme", color = driveColors().text, fontWeight = FontWeight.SemiBold)
+            if (showTheme) { Text("Theme", color = driveColors().text, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Surface(
                 shape = RoundedCornerShape(DesignTokens.RadiusChipDp.dp),
@@ -4855,8 +4766,8 @@ private fun AppearanceCard(
                     }
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            Text("Text size", color = driveColors().text, fontWeight = FontWeight.SemiBold)
+            }
+            if (showCustomize) { Text("Text size", color = driveColors().text, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Row(
                 Modifier.fillMaxWidth(),
@@ -4883,6 +4794,28 @@ private fun AppearanceCard(
                 }
             }
             Spacer(Modifier.height(16.dp))
+            listOf(
+                Triple("Folder color", appearance.folderArgb) { v: Long -> onAppearance(appearance.copy(folderArgb = v)) },
+                Triple("Icon color", appearance.iconArgb) { v: Long -> onAppearance(appearance.copy(iconArgb = v)) },
+                Triple("Background color", appearance.backgroundArgb) { v: Long -> onAppearance(appearance.copy(backgroundArgb = v)) },
+            ).forEach { (label, current, apply) ->
+                Text(label, color = driveColors().text, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                    Box(Modifier.size(38.dp).clip(CircleShape).background(driveColors().chip)
+                        .border(if (current==0L) 3.dp else 1.dp, driveColors().text, CircleShape)
+                        .clickable { apply(0L) }, contentAlignment = Alignment.Center) {
+                        Text("A", color = driveColors().text, fontWeight = FontWeight.Bold)
+                    }
+                    AppColorPreset.entries.forEach { preset ->
+                        Box(Modifier.size(38.dp).clip(CircleShape).background(Color(preset.argb))
+                            .border(if (current==preset.argb) 3.dp else 1.dp, driveColors().text, CircleShape)
+                            .clickable { apply(preset.argb) })
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+            }
             Text("App color", color = driveColors().text, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Row(
@@ -4938,7 +4871,7 @@ private fun AppearanceCard(
             if (hexError) {
                 Text("Enter a hex color like #A98BFF.",
                     color = ErrorRed, style = MaterialTheme.typography.bodySmall)
-            }
+            } }
         }
     }
 }

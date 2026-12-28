@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: system splash ignores windowBackground drawables;
+         these attributes are what actually show (logo on dark). -->
+    <style name="Theme.TeleDriveNext" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/splash_bg</item>
+        <item name="android:windowSplashScreenBackground">#0B0A10</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_round</item>
+        <item name="android:statusBarColor">#0B0A10</item>
+        <item name="android:navigationBarColor">#0B0A10</item>
+    </style>
+</resources>

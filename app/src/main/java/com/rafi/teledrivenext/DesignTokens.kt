@@ -1,7 +1,7 @@
 package com.rafi.teledrivenext
 
 /**
- * Step 3 Phase 1 design tokens. Deep-black dark surfaces, lavender accent,
+ * Step 3 Phase 1 design tokens. Pure-black dark surfaces, charcoal cards, teal/mint accent,
  * rounded cards, subtle borders. No gradients, glass wash, or fake stats.
  *
  * ARGB longs stay Compose-free so unit tests can lock the palette.
@@ -10,25 +10,25 @@ package com.rafi.teledrivenext
  */
 object DesignTokens {
     // Dark
-    const val DarkBg: Long = 0xFF0B0A10
-    const val DarkSurface: Long = 0xFF15131D
-    const val DarkElevated: Long = 0xFF1D1A27
-    const val DarkAccent: Long = 0xFFA98BFF
-    const val DarkAccentSecondary: Long = 0xFF8461E8
-    const val DarkText: Long = 0xFFF5F2FA
-    const val DarkTextSecondary: Long = 0xFFAAA4B5
-    const val DarkBorder: Long = 0xFF2A2636
-    const val DarkChip: Long = 0xFF221F2C
+    const val DarkBg: Long = 0xFF000000
+    const val DarkSurface: Long = 0xFF141414
+    const val DarkElevated: Long = 0xFF1C1C1E
+    const val DarkAccent: Long = 0xFF2DD4BF
+    const val DarkAccentSecondary: Long = 0xFF14B8A6
+    const val DarkText: Long = 0xFFF5F5F5
+    const val DarkTextSecondary: Long = 0xFFA3A3A3
+    const val DarkBorder: Long = 0xFF2A2A2A
+    const val DarkChip: Long = 0xFF222222
 
     // Light
-    const val LightBg: Long = 0xFFF6F4FB
+    const val LightBg: Long = 0xFFF7F7F7
     const val LightSurface: Long = 0xFFFFFFFF
-    const val LightElevated: Long = 0xFFF0ECF8
-    const val LightAccent: Long = 0xFF8057DD
-    const val LightText: Long = 0xFF17131F
-    const val LightTextSecondary: Long = 0xFF777080
-    const val LightBorder: Long = 0xFFE4DFF0
-    const val LightChip: Long = 0xFFEDE8F6
+    const val LightElevated: Long = 0xFFECECEC
+    const val LightAccent: Long = 0xFF0F766E
+    const val LightText: Long = 0xFF111111
+    const val LightTextSecondary: Long = 0xFF666666
+    const val LightBorder: Long = 0xFFE2E2E2
+    const val LightChip: Long = 0xFFE8E8E8
 
     const val LightErrorText: Long = 0xFFB4232E
     const val DarkErrorText: Long = 0xFFFFD7DC

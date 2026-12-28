@@ -6,19 +6,19 @@ import org.junit.Test
 
 class DesignTokensTest {
     @Test fun paletteMatchesPhase1Guide() {
-        assertEquals(0xFF0B0A10, DesignTokens.DarkBg)
-        assertEquals(0xFF15131D, DesignTokens.DarkSurface)
-        assertEquals(0xFF1D1A27, DesignTokens.DarkElevated)
-        assertEquals(0xFFA98BFF, DesignTokens.DarkAccent)
-        assertEquals(0xFF8461E8, DesignTokens.DarkAccentSecondary)
-        assertEquals(0xFFF5F2FA, DesignTokens.DarkText)
-        assertEquals(0xFFAAA4B5, DesignTokens.DarkTextSecondary)
-        assertEquals(0xFFF6F4FB, DesignTokens.LightBg)
+        assertEquals(0xFF000000, DesignTokens.DarkBg)
+        assertEquals(0xFF141414, DesignTokens.DarkSurface)
+        assertEquals(0xFF1C1C1E, DesignTokens.DarkElevated)
+        assertEquals(0xFF2DD4BF, DesignTokens.DarkAccent)
+        assertEquals(0xFF14B8A6, DesignTokens.DarkAccentSecondary)
+        assertEquals(0xFFF5F5F5, DesignTokens.DarkText)
+        assertEquals(0xFFA3A3A3, DesignTokens.DarkTextSecondary)
+        assertEquals(0xFFF7F7F7, DesignTokens.LightBg)
         assertEquals(0xFFFFFFFF, DesignTokens.LightSurface)
-        assertEquals(0xFFF0ECF8, DesignTokens.LightElevated)
-        assertEquals(0xFF8057DD, DesignTokens.LightAccent)
-        assertEquals(0xFF17131F, DesignTokens.LightText)
-        assertEquals(0xFF777080, DesignTokens.LightTextSecondary)
+        assertEquals(0xFFECECEC, DesignTokens.LightElevated)
+        assertEquals(0xFF0F766E, DesignTokens.LightAccent)
+        assertEquals(0xFF111111, DesignTokens.LightText)
+        assertEquals(0xFF666666, DesignTokens.LightTextSecondary)
     }
 
     @Test fun themeResolversFollowDarkFlag() {
