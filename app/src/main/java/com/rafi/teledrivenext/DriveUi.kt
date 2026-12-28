@@ -2272,53 +2272,87 @@ private fun FileListView(
         if (grouped) mediaTimeline(shown) else emptyList()
     }
     Column(Modifier.fillMaxSize()) {
-        Text(title, style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold, color = driveColors().text)
-        Spacer(Modifier.height(4.dp))
-        Text("${shown.size} ${strings.files}" +
-            if (grouped) " · search year, month or place (2024, January 2024, Chattogram)" else "",
-            color = driveColors().subText,
-            style = MaterialTheme.typography.bodySmall)
+        Surface(
+            shape = RoundedCornerShape(DesignTokens.RadiusCardDp.dp),
+            color = driveColors().elevated,
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp, driveColors().cardBorder),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(DesignTokens.SpaceLgDp.dp)) {
+                Text(title, style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold, color = driveColors().text)
+                Spacer(Modifier.height(4.dp))
+                Text("${shown.size} ${strings.files}" +
+                    if (grouped) " · search year, month or place (2024, January 2024, Chattogram)" else "",
+                    color = driveColors().subText,
+                    style = MaterialTheme.typography.bodySmall)
+            }
+        }
         if (grouped && files.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(label = "All years", selected = yearFilter == null) {
-                    yearFilter = null; monthFilter = null
-                }
-                years.forEach { year ->
-                    FilterChip(label = year.toString(), selected = yearFilter == year) {
-                        yearFilter = if (yearFilter == year) null else year
-                        monthFilter = null
+            Surface(
+                shape = RoundedCornerShape(DesignTokens.RadiusChipDp.dp),
+                color = driveColors().elevated,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp, driveColors().cardBorder),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FilterChip(label = "All years", selected = yearFilter == null) {
+                        yearFilter = null; monthFilter = null
+                    }
+                    years.forEach { year ->
+                        FilterChip(label = year.toString(), selected = yearFilter == year) {
+                            yearFilter = if (yearFilter == year) null else year
+                            monthFilter = null
+                        }
                     }
                 }
             }
             if (yearFilter != null) {
                 Spacer(Modifier.height(8.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(label = "All months", selected = monthFilter == null) {
-                        monthFilter = null
-                    }
-                    MONTH_LABELS_EN.forEachIndexed { index, name ->
-                        FilterChip(label = name.take(3),
-                            selected = monthFilter == index + 1) {
-                            monthFilter = if (monthFilter == index + 1) null else index + 1
+                Surface(
+                    shape = RoundedCornerShape(DesignTokens.RadiusChipDp.dp),
+                    color = driveColors().elevated,
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp, driveColors().cardBorder),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FilterChip(label = "All months", selected = monthFilter == null) {
+                            monthFilter = null
+                        }
+                        MONTH_LABELS_EN.forEachIndexed { index, name ->
+                            FilterChip(label = name.take(3),
+                                selected = monthFilter == index + 1) {
+                                monthFilter = if (monthFilter == index + 1) null else index + 1
+                            }
                         }
                     }
                 }
             }
             if (places.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(label = "All places", selected = placeFilter == null) {
-                        placeFilter = null
-                    }
-                    places.forEach { (place, count) ->
-                        FilterChip(label = "$place ($count)",
-                            selected = placeFilter == place) {
-                            placeFilter = if (placeFilter == place) null else place
+                Surface(
+                    shape = RoundedCornerShape(DesignTokens.RadiusChipDp.dp),
+                    color = driveColors().elevated,
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp, driveColors().cardBorder),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FilterChip(label = "All places", selected = placeFilter == null) {
+                            placeFilter = null
+                        }
+                        places.forEach { (place, count) ->
+                            FilterChip(label = "$place ($count)",
+                                selected = placeFilter == place) {
+                                placeFilter = if (placeFilter == place) null else place
+                            }
                         }
                     }
                 }
@@ -2341,7 +2375,13 @@ private fun FileListView(
                 if (memories.isNotEmpty() && yearFilter == null &&
                     monthFilter == null && placeFilter == null) {
                     item(key = "memories") {
-                        GlassCard(Modifier.fillMaxWidth()) {
+                        Surface(
+                            shape = RoundedCornerShape(DesignTokens.RadiusCardDp.dp),
+                            color = driveColors().elevated,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp, driveColors().cardBorder),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
                             Column(Modifier.padding(14.dp)) {
                                 Text("Memories — on this day",
                                     fontWeight = FontWeight.Bold, color = driveColors().text)
@@ -2397,19 +2437,21 @@ private fun FileListView(
 private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val chipColor by animateColorAsState(
         if (selected) accentColor() else driveColors().chip,
-        tween(120), label = "chipColor")
+        tween(DesignTokens.MotionMs), label = "chipColor")
     val chipText by animateColorAsState(
         if (selected) onAccentColor() else driveColors().text,
-        tween(120), label = "chipText")
+        tween(DesignTokens.MotionMs), label = "chipText")
     Surface(
         shape = RoundedCornerShape(50),
         color = chipColor,
-        modifier = Modifier.pressScale(0.94f).clickable(onClick = onClick),
+        modifier = Modifier.heightIn(min = DesignTokens.ButtonHeightDp.dp)
+            .pressScale(0.94f).clickable(onClick = onClick),
     ) {
         Text(label, color = chipText,
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
     }
 }
 
@@ -2634,9 +2676,9 @@ private fun TransferCard(label: String, fileName: String, fraction: Float?, isUp
 @Composable
 private fun SearchBar(query: String, hint: String, onQuery: (String) -> Unit) {
     Surface(
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(DesignTokens.RadiusSearchDp.dp),
         color = driveColors().surface,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().heightIn(min = DesignTokens.ButtonHeightDp.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, driveColors().cardBorder),
         shadowElevation = 0.dp,
     ) {
@@ -3290,7 +3332,7 @@ private fun DriveFileGridCard(
     val toggleSelect = LocalToggleSelect.current
     val selectionMode = LocalSelectedIds.current.isNotEmpty()
     GlassCard(Modifier.fillMaxWidth().then(
-        if (selected) Modifier.border(2.dp, AccentCyan, RoundedCornerShape(20.dp))
+        if (selected) Modifier.border(2.dp, accentColor(), RoundedCornerShape(DesignTokens.RadiusCardDp.dp))
         else Modifier)) {
         Column(Modifier.combinedClickable(
             onClick = { if (selectionMode) toggleSelect(file) else onOpen(file) },
@@ -3300,7 +3342,7 @@ private fun DriveFileGridCard(
                 FileThumb(file, 110.dp, wide = true)
                 if (selected) {
                     Icon(painterResource(R.drawable.ic_check), "Selected",
-                        tint = AccentCyan,
+                        tint = accentColor(),
                         modifier = Modifier.align(Alignment.TopStart).size(24.dp))
                 }
                 if (file.messageId in LocalDownloadedIds.current) {
@@ -3660,8 +3702,15 @@ private fun HomeContent(
                 }
             }
             item(key = "quick-chips") {
-                // Segmented pill shortcuts: Favourites / Videos / Recent.
-                // Downloads lives in Menu only.
+                // Four MEGA-style chips fill the row: Favourites / Videos /
+                // Offline / Recent. Equal weights leave no empty gap.
+                val chipActions = listOf(
+                    onOpenStarred, onOpenCloudVideos, onOpenDownloads, onOpenRecent,
+                )
+                val chipIcons = listOf(
+                    R.drawable.ic_star, R.drawable.ic_video,
+                    R.drawable.ic_download, R.drawable.ic_recent,
+                )
                 Surface(
                     shape = RoundedCornerShape(DesignTokens.RadiusChipDp.dp),
                     color = driveColors().elevated,
@@ -3671,29 +3720,64 @@ private fun HomeContent(
                         .appearOnce("home-quick-chips", 1),
                 ) {
                     Row(
-                        Modifier.horizontalScroll(rememberScrollState())
-                            .padding(4.dp),
+                        Modifier.fillMaxWidth().padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        listOf(
-                            Triple(R.drawable.ic_star, "Favourites", onOpenStarred),
-                            Triple(R.drawable.ic_video, "Videos", onOpenCloudVideos),
-                            Triple(R.drawable.ic_recent, "Recent", onOpenRecent),
-                        ).forEach { (icon, label, action) ->
+                        HOME_QUICK_CHIP_LABELS.forEachIndexed { index, label ->
                             Surface(shape = RoundedCornerShape(50),
                                 color = driveColors().chip,
-                                modifier = Modifier.pressScale(0.94f)
-                                    .clickable(onClick = action)) {
-                                Row(Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                                    verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(painterResource(icon), null,
+                                modifier = Modifier.weight(1f)
+                                    .heightIn(min = DesignTokens.ButtonHeightDp.dp)
+                                    .pressScale(0.94f)
+                                    .clickable(onClick = chipActions[index])) {
+                                Column(
+                                    Modifier.fillMaxWidth()
+                                        .padding(horizontal = 4.dp, vertical = 8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
+                                ) {
+                                    Icon(painterResource(chipIcons[index]), label,
                                         tint = accentColor(),
                                         modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(7.dp))
+                                    Spacer(Modifier.height(2.dp))
                                     Text(label, color = driveColors().text,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis)
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+            item(key = "quick-actions") {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                        .appearOnce("home-quick-actions", 2)) {
+                    listOf(
+                        Triple(R.drawable.ic_video, "Videos", onOpenVideos),
+                        Triple(R.drawable.ic_image, "Photos", onOpenPhotos),
+                        Triple(R.drawable.ic_folder, strings.newFolder, onNewFolder),
+                    ).forEach { (icon, label, action) ->
+                        GlassCard(Modifier.weight(1f).pressScale(0.95f)
+                            .clickable(onClick = action)) {
+                            Column(Modifier.padding(vertical = 14.dp, horizontal = 4.dp)
+                                .fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(
+                                    Modifier.size(46.dp).clip(RoundedCornerShape(15.dp))
+                                        .background(accentColor().copy(alpha = 0.14f)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(painterResource(icon), label, tint = accentColor(),
+                                        modifier = Modifier.size(25.dp))
+                                }
+                                Spacer(Modifier.height(7.dp))
+                                Text(label, color = driveColors().text,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -3743,38 +3827,6 @@ private fun HomeContent(
                         onDeleteFile, onMoveFile, onRemoveDownload)
                 }
             }
-            item(key = "quick-actions") {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                        .appearOnce("home-quick-actions", 2)) {
-                    listOf(
-                        Triple(R.drawable.ic_video, "Videos", onOpenVideos),
-                        Triple(R.drawable.ic_image, "Photos", onOpenPhotos),
-                        Triple(R.drawable.ic_folder, strings.newFolder, onNewFolder),
-                    ).forEach { (icon, label, action) ->
-                        GlassCard(Modifier.weight(1f).pressScale(0.95f)
-                            .clickable(onClick = action)) {
-                            Column(Modifier.padding(vertical = 14.dp, horizontal = 4.dp)
-                                .fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box(
-                                    Modifier.size(46.dp).clip(RoundedCornerShape(15.dp))
-                                        .background(accentColor().copy(alpha = 0.14f)),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(painterResource(icon), label, tint = accentColor(),
-                                        modifier = Modifier.size(25.dp))
-                                }
-                                Spacer(Modifier.height(7.dp))
-                                Text(label, color = driveColors().text,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-                }
-            }
             item(key = "my-drive-header") {
                 Row(verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(top = 4.dp)) {
@@ -3805,7 +3857,7 @@ private fun HomeContent(
                                     text = { Text(label) },
                                     trailingIcon = if (sort == value) {
                                         { Icon(painterResource(R.drawable.ic_check), null,
-                                            tint = AccentCyan) }
+                                            tint = accentColor()) }
                                     } else null,
                                     onClick = { onSort(value); sortMenu = false },
                                 )
@@ -3969,86 +4021,126 @@ private fun FilesContent(
             .mapValues { (_, group) -> group.sumOf { it.sizeBytes } }
     }
     Column(Modifier.fillMaxSize()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.horizontalScroll(rememberScrollState())) {
-            DriveCategory.entries.forEach { cat ->
-                val selected = cat == category
-                val catColor by animateColorAsState(
-                    if (selected) accentColor() else driveColors().chip,
-                    tween(120), label = "catColor")
-                val catText by animateColorAsState(
-                    if (selected) onAccentColor() else driveColors().text,
-                    tween(120), label = "catText")
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = catColor,
-                    modifier = Modifier.pressScale(0.94f)
-                        .clickable { onCategory(cat) },
-                ) {
-                    Text(cat.name, color = catText,
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
+        Surface(
+            shape = RoundedCornerShape(DesignTokens.RadiusChipDp.dp),
+            color = driveColors().elevated,
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp, driveColors().cardBorder),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState())
+                    .padding(4.dp),
+            ) {
+                DriveCategory.entries.forEach { cat ->
+                    val selected = cat == category
+                    val catColor by animateColorAsState(
+                        if (selected) accentColor() else driveColors().chip,
+                        tween(DesignTokens.MotionMs), label = "catColor")
+                    val catText by animateColorAsState(
+                        if (selected) onAccentColor() else driveColors().text,
+                        tween(DesignTokens.MotionMs), label = "catText")
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = catColor,
+                        modifier = Modifier.heightIn(min = DesignTokens.ButtonHeightDp.dp)
+                            .pressScale(0.94f)
+                            .clickable { onCategory(cat) },
+                    ) {
+                        Text(cat.name, color = catText,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (selected) FontWeight.SemiBold
+                                else FontWeight.Medium,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+                    }
                 }
             }
         }
         if (category == DriveCategory.Videos || category == DriveCategory.Photos) {
-            Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "Cloud ${category.name.lowercase()} · original quality, never " +
-                        "compressed. Limit 2 GB per file.",
-                    color = AccentCyan, style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = {
-                    onOpenPhoneGallery(
-                        if (category == DriveCategory.Videos) PhoneMediaKind.Videos
-                        else PhoneMediaKind.Photos,
+            Spacer(Modifier.height(8.dp))
+            Surface(
+                shape = RoundedCornerShape(DesignTokens.RadiusRowDp.dp),
+                color = driveColors().surface,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp, driveColors().cardBorder),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Cloud ${category.name.lowercase()} · original quality, never " +
+                            "compressed. Limit 2 GB per file.",
+                        color = driveColors().subText,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
                     )
-                }) { Text("Phone ${category.name.lowercase()} ›") }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (currentFolder == null) strings.myDrive
-                else "${strings.myDrive}  ›  ${currentFolder.name}",
-                color = driveColors().text, fontWeight = FontWeight.SemiBold,
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.weight(1f)
-                    .clickable(enabled = currentFolder != null, onClick = onBackToRoot),
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            var sortMenu by remember { mutableStateOf(false) }
-            Box {
-                IconButton(onClick = { sortMenu = true }) {
-                    Icon(painterResource(R.drawable.ic_sort), strings.sortBy, tint = driveColors().text)
-                }
-                DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                    listOf(
-                        DriveSort.Name to "Name",
-                        DriveSort.DateNewest to "Date (newest)",
-                        DriveSort.DateOldest to "Date (oldest)",
-                        DriveSort.SizeLargest to "Size (largest)",
-                        DriveSort.SizeSmallest to "Size (smallest)",
-                        DriveSort.TakenNewest to "Taken date (newest)",
-                    ).forEach { (value, label) ->
-                        DropdownMenuItem(
-                            text = { Text(label) },
-                            trailingIcon = if (sort == value) {
-                                { Icon(painterResource(R.drawable.ic_check), null, tint = AccentCyan) }
-                            } else null,
-                            onClick = { onSort(value); sortMenu = false },
+                    TextButton(onClick = {
+                        onOpenPhoneGallery(
+                            if (category == DriveCategory.Videos) PhoneMediaKind.Videos
+                            else PhoneMediaKind.Photos,
                         )
+                    }) {
+                        Text("Phone ${category.name.lowercase()} ›",
+                            color = accentColor(), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
-            IconButton(onClick = { onGridView(!gridView) }) {
-                Icon(
-                    painterResource(if (gridView) R.drawable.ic_list else R.drawable.ic_grid),
-                    if (gridView) "List view" else "Grid view", tint = driveColors().text,
+        }
+        Spacer(Modifier.height(8.dp))
+        Surface(
+            shape = RoundedCornerShape(DesignTokens.RadiusRowDp.dp),
+            color = driveColors().surface,
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp, driveColors().cardBorder),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                Modifier.padding(start = 12.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    if (currentFolder == null) strings.myDrive
+                    else "${strings.myDrive}  ›  ${currentFolder.name}",
+                    color = driveColors().text, fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f)
+                        .clickable(enabled = currentFolder != null, onClick = onBackToRoot),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
+                var sortMenu by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(onClick = { sortMenu = true }) {
+                        Icon(painterResource(R.drawable.ic_sort), strings.sortBy, tint = driveColors().text)
+                    }
+                    DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                        listOf(
+                            DriveSort.Name to "Name",
+                            DriveSort.DateNewest to "Date (newest)",
+                            DriveSort.DateOldest to "Date (oldest)",
+                            DriveSort.SizeLargest to "Size (largest)",
+                            DriveSort.SizeSmallest to "Size (smallest)",
+                            DriveSort.TakenNewest to "Taken date (newest)",
+                        ).forEach { (value, label) ->
+                            DropdownMenuItem(
+                                text = { Text(label) },
+                                trailingIcon = if (sort == value) {
+                                    { Icon(painterResource(R.drawable.ic_check), null, tint = accentColor()) }
+                                } else null,
+                                onClick = { onSort(value); sortMenu = false },
+                            )
+                        }
+                    }
+                }
+                IconButton(onClick = { onGridView(!gridView) }) {
+                    Icon(
+                        painterResource(if (gridView) R.drawable.ic_list else R.drawable.ic_grid),
+                        if (gridView) "List view" else "Grid view", tint = driveColors().text,
+                    )
+                }
             }
         }
         Spacer(Modifier.height(8.dp))
