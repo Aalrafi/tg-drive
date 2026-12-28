@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -535,15 +536,19 @@ internal fun AppLockSettingsCard(
     fun refresh() = onSettingsChanged()
 
     Column(Modifier.fillMaxWidth()
-        .clip(RoundedCornerShape(20.dp))
+        .clip(RoundedCornerShape(DesignTokens.RadiusCardDp.dp))
         .background(MaterialTheme.colorScheme.surface)
-        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
+        .border(
+            1.dp,
+            MaterialTheme.colorScheme.outline,
+            RoundedCornerShape(DesignTokens.RadiusCardDp.dp),
+        )
         .padding(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 painterResource(R.drawable.ic_fingerprint),
                 contentDescription = null,
-                tint = AccentCyan,
+                tint = accentColor(),
                 modifier = Modifier.size(24.dp),
             )
             Spacer(Modifier.width(12.dp))
@@ -621,27 +626,37 @@ internal fun AppLockSettingsCard(
                 fontWeight = FontWeight.Bold,
             )
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 LockTimeout.entries.forEach { timeout ->
                     val selected = timeout == settings.timeout
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = if (selected) accentColor() else MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.clickable {
-                            store.setTimeout(timeout); refresh()
-                        },
-                    ) {
-                        Text(
-                            when (timeout) {
-                                LockTimeout.Immediately -> "Immediately"
-                                LockTimeout.OneMinute -> "1 minute"
-                                LockTimeout.FiveMinutes -> "5 minutes"
+                        color = if (selected) accentColor()
+                            else MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.weight(1f)
+                            .heightIn(min = DesignTokens.ButtonHeightDp.dp)
+                            .clickable {
+                                store.setTimeout(timeout); refresh()
                             },
-                            color = if (selected) onAccentColor()
-                                else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
+                    ) {
+                        Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center) {
+                            Text(
+                                when (timeout) {
+                                    LockTimeout.Immediately -> "Immediately"
+                                    LockTimeout.OneMinute -> "1 minute"
+                                    LockTimeout.FiveMinutes -> "5 minutes"
+                                },
+                                color = if (selected) onAccentColor()
+                                    else MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 2,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                     }
                 }
             }

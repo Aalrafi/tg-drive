@@ -27,4 +27,26 @@ class DriveUiLayoutTest {
         assertTrue(chips < tiles)
         assertTrue(tiles < recent)
     }
+
+    @Test fun menuShortcutsStayUniqueWithoutPlaceholders() {
+        assertEquals(MENU_SHORTCUT_LABELS.distinct(), MENU_SHORTCUT_LABELS)
+        assertEquals(
+            listOf(
+                "Transfers", "Storage overview", "Auto backup", "Recent",
+                "Starred", "Offline files", "Cleanup",
+            ),
+            MENU_SHORTCUT_LABELS,
+        )
+        assertTrue("Settings" !in MENU_SHORTCUT_LABELS)
+        assertTrue("Shared" !in MENU_SHORTCUT_LABELS)
+        assertTrue("Trash" !in MENU_SHORTCUT_LABELS)
+        assertEquals(1, SETTINGS_HEADING_COUNT)
+    }
+
+    @Test fun settingsGroupsStayUnique() {
+        assertEquals(SETTINGS_GROUP_TITLES.distinct(), SETTINGS_GROUP_TITLES)
+        assertEquals("Appearance", SETTINGS_GROUP_TITLES.first())
+        assertEquals("Danger zone", SETTINGS_GROUP_TITLES.last())
+        assertEquals(listOf("System", "Light", "Dark"), THEME_SELECTOR_LABELS)
+    }
 }

@@ -28,3 +28,33 @@ internal val HOME_SECTION_ORDER = listOf(
     "recent-header",
     "my-drive-header",
 )
+
+/**
+ * Menu shortcuts. Each destination appears once. Settings is the section
+ * below, not a second shortcut. Shared/Trash stay off the list.
+ */
+internal val MENU_SHORTCUT_LABELS = listOf(
+    "Transfers",
+    "Storage overview",
+    "Auto backup",
+    "Recent",
+    "Starred",
+    "Offline files",
+    "Cleanup",
+)
+
+/** Grouped Settings cards, in display order. One Settings heading on Menu. */
+internal val SETTINGS_GROUP_TITLES = listOf(
+    "Appearance",
+    "Account",
+    "Security",
+    "Phone storage",
+    "Permissions",
+    "About",
+    "Danger zone",
+)
+
+internal const val SETTINGS_HEADING_COUNT = 1
+
+/** Theme chips on Settings > Appearance. System / Light / Dark. */
+internal val THEME_SELECTOR_LABELS = listOf("System", "Light", "Dark")
