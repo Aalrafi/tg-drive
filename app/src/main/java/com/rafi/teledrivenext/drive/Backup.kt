@@ -107,6 +107,19 @@ class BackupStore(context: Context) {
             .putString("ledger_$chatId", BackupLedgerCodec.encode(entries.values))
             .apply()
     }
+
+    /**
+     * Cancelled auto-backup items (issue #6). Separate from the uploaded
+     * ledger so a skip never pretends the file is already in cloud.
+     */
+    fun loadSkipped(chatId: Long): Map<String, BackupSkipEntry> =
+        BackupSkipCodec.decode(prefs.getString("skip_$chatId", null))
+
+    fun saveSkipped(chatId: Long, entries: Map<String, BackupSkipEntry>) {
+        prefs.edit()
+            .putString("skip_$chatId", BackupSkipCodec.encode(entries.values))
+            .apply()
+    }
 }
 
 fun isOnWifi(context: Context): Boolean {
@@ -503,12 +516,14 @@ object BackupEngine {
         val merged = mergedCandidates(scan.files)
         val pending = storageChatId?.let { chatId ->
             val ledger = store.loadLedger(chatId)
+            val skipped = store.loadSkipped(chatId)
             // Cloud-aware (1.0.1): files already in the channel are not
             // pending, even if this phone's ledger never saw them.
             val cloud = cloudIndex(app, chatId)
             merged.count { (group, file) ->
                 file.sizeBytes <= MAX_UPLOAD_BYTES &&
                     mergedBackupDecision(group, ledger) != BackupDecision.SkipUnchanged &&
+                    !isBackupSkipped(group, skipped) &&
                     cloud?.consume(file.displayName, file.sizeBytes) != true
             }
         }
@@ -612,11 +627,13 @@ object BackupEngine {
         onProgress("Scanning backup sources…")
         val scan = scanAllSources(app, settings)
         val ledger = store.loadLedger(storageChatId).toMutableMap()
+        val skipEntries = store.loadSkipped(storageChatId).toMutableMap()
         val merged = mergedCandidates(scan.files)
         val pendingCheck = cloud.copy()
         var remainingPending = merged.count { (group, file) ->
             file.sizeBytes <= MAX_UPLOAD_BYTES &&
                 mergedBackupDecision(group, ledger) != BackupDecision.SkipUnchanged &&
+                !isBackupSkipped(group, skipEntries) &&
                 !pendingCheck.consume(file.displayName, file.sizeBytes)
         }
         onPending(remainingPending)
@@ -659,6 +676,10 @@ object BackupEngine {
             if (stopController.stopRequested) { stopped = true; break }
             if (file.sizeBytes > MAX_UPLOAD_BYTES) { failed++; continue }
             if (mergedBackupDecision(group, ledger) == BackupDecision.SkipUnchanged) {
+                skipped++
+                continue
+            }
+            if (isBackupSkipped(group, skipEntries)) {
                 skipped++
                 continue
             }
@@ -755,6 +776,9 @@ object BackupEngine {
             }
             if (stopController.stopRequested) {
                 // Stop pressed while preparing: this file was not sent.
+                // Still mark it skipped — the owner cancelled this item.
+                markBackupSkipped(skipEntries, group)
+                store.saveSkipped(storageChatId, skipEntries)
                 stopped = true
                 encDir?.deleteRecursively(); dir.deleteRecursively()
                 break
@@ -769,6 +793,10 @@ object BackupEngine {
                 vault.cacheMetadata(storageChatId, messageId, meta)
             }
             if (messageId == null && stopController.stopRequested) {
+                // Issue #6: cancelling this auto-backup item marks it
+                // skipped so the next app open does not retry it.
+                markBackupSkipped(skipEntries, group)
+                store.saveSkipped(storageChatId, skipEntries)
                 stopped = true
                 break
             } else if (messageId == null) {

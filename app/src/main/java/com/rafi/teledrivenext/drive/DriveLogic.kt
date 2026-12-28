@@ -664,6 +664,62 @@ fun mergedBackupDecision(
     return if (sawChanged) BackupDecision.UploadChanged else BackupDecision.UploadNew
 }
 
+/**
+ * Owner-cancelled auto-backup item (issue #6). Skip while the phone file
+ * is unchanged. Manual upload of the same file is a separate path and
+ * stays allowed. A later size/mtime change is treated as a new file.
+ */
+data class BackupSkipEntry(
+    val key: String,
+    val sizeBytes: Long,
+    val lastModifiedMillis: Long,
+)
+
+object BackupSkipCodec {
+    fun encode(entries: Collection<BackupSkipEntry>): String = entries.joinToString("\n") { e ->
+        listOf(
+            Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(e.key.toByteArray(Charsets.UTF_8)),
+            e.sizeBytes.toString(),
+            e.lastModifiedMillis.toString(),
+        ).joinToString("\t")
+    }
+
+    fun decode(text: String?): Map<String, BackupSkipEntry> {
+        if (text.isNullOrBlank()) return emptyMap()
+        return text.lineSequence().mapNotNull { line ->
+            val p = line.split('\t')
+            if (p.size != 3) return@mapNotNull null
+            runCatching {
+                val key = String(Base64.getUrlDecoder().decode(p[0]), Charsets.UTF_8)
+                key to BackupSkipEntry(key, p[1].toLong(), p[2].toLong())
+            }.getOrNull()
+        }.toMap()
+    }
+}
+
+fun isBackupSkipped(
+    merged: MergedBackupCandidate,
+    skipped: Map<String, BackupSkipEntry>,
+): Boolean {
+    val p = merged.primary
+    return merged.keys.any { key ->
+        val entry = skipped[key] ?: return@any false
+        entry.sizeBytes == p.sizeBytes &&
+            entry.lastModifiedMillis == p.lastModifiedMillis
+    }
+}
+
+fun markBackupSkipped(
+    skipped: MutableMap<String, BackupSkipEntry>,
+    merged: MergedBackupCandidate,
+) {
+    val p = merged.primary
+    merged.keys.forEach { key ->
+        skipped[key] = BackupSkipEntry(key, p.sizeBytes, p.lastModifiedMillis)
+    }
+}
+
 // ---- Navigation (1.0.1): a bottom-tab tap always leaves subpages ----
 
 /**

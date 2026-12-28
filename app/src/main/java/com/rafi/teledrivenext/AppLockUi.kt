@@ -48,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -69,22 +68,6 @@ import com.rafi.teledrivenext.security.showBiometricPrompt
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-private fun Modifier.glass(shape: RoundedCornerShape = RoundedCornerShape(28.dp)): Modifier =
-    this
-        .clip(shape)
-        .background(
-            Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.03f)),
-            ),
-        )
-        .border(
-            1.dp,
-            Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.06f)),
-            ),
-            shape,
-        )
-
 @Composable
 private fun PinDots(entered: Int, total: Int, error: Boolean, onDark: Boolean? = null) {
     val dark = onDark ?: LocalAppDark.current
@@ -103,6 +86,7 @@ private fun PinDots(entered: Int, total: Int, error: Boolean, onDark: Boolean? =
                     else -> if (dark) Color.White.copy(alpha = 0.18f)
                         else Color.Black.copy(alpha = 0.10f)
                 },
+                animationSpec = tween(DesignTokens.MotionMs),
                 label = "pinDotColor",
             )
             Box(
@@ -176,8 +160,13 @@ private fun PinKey(label: String, enabled: Boolean, dark: Boolean, onClick: () -
             .size(72.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(CircleShape)
-            .background(if (dark) Color.White.copy(alpha = 0.07f)
-                else MaterialTheme.colorScheme.surfaceVariant)
+            .background(if (dark) Color(DesignTokens.DarkElevated)
+                else Color(DesignTokens.LightElevated))
+            .border(
+                1.dp,
+                if (dark) Color(DesignTokens.DarkBorder) else Color(DesignTokens.LightBorder),
+                CircleShape,
+            )
             .clickable(interactionSource = interaction, indication = null,
                 enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -299,9 +288,9 @@ internal fun AppLockScreen(
 
     var showForgot by remember { mutableStateOf(false) }
 
-    val bg = if (dark) Color(0xFF0A0A0C) else Color(0xFFF4F4F6)
-    val fg = if (dark) Color.White else Color(0xFF111318)
-    val muted = if (dark) Color.White.copy(alpha = 0.55f) else Color(0xFF646B7A)
+    val bg = Color(DesignTokens.bg(dark))
+    val fg = Color(DesignTokens.text(dark))
+    val muted = Color(DesignTokens.textSecondary(dark))
 
     Box(Modifier.fillMaxSize().background(bg)) {
         Column(
@@ -338,20 +327,22 @@ internal fun AppLockScreen(
                     onClick = { promptBiometric() },
                     shape = RoundedCornerShape(50),
                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                        containerColor = if (dark) Color.White else Color(0xFF111318),
-                        contentColor = if (dark) Color.Black else Color.White,
+                        containerColor = accentColor(),
+                        contentColor = onAccentColor(),
                     ),
-                    modifier = Modifier.width(176.dp).height(48.dp),
+                    modifier = Modifier
+                        .width(LOCK_UNLOCK_WIDTH_DP.dp)
+                        .height(LOCK_UNLOCK_HEIGHT_DP.dp),
                 ) {
                     Icon(
                         painterResource(R.drawable.ic_fingerprint),
                         contentDescription = null,
-                        tint = if (dark) Color.Black else Color.White,
+                        tint = onAccentColor(),
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        "Unlock",
+                        LOCK_UNLOCK_LABEL,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Medium,
                     )
@@ -441,7 +432,7 @@ internal fun AppLockScreen(
                 // Small, discreet PIN option at the bottom.
                 TextButton(onClick = { showPin = true }) {
                     Text(
-                        "Use PIN",
+                        LOCK_USE_PIN_LABEL,
                         color = muted,
                         style = MaterialTheme.typography.labelMedium,
                     )
@@ -460,6 +451,8 @@ internal fun AppLockScreen(
     if (showForgot) {
         AlertDialog(
             onDismissRequest = { showForgot = false },
+            shape = RoundedCornerShape(DesignTokens.RadiusCardDp.dp),
+            containerColor = Color(DesignTokens.surface(dark)),
             title = { Text("Forgot your PIN?") },
             text = {
                 Text(
@@ -495,11 +488,8 @@ private fun LockAvatar(profilePhotoPath: String?, dark: Boolean) {
         Modifier
             .size(72.dp)
             .clip(CircleShape)
-            .background(if (dark) Color.White.copy(alpha = 0.08f)
-                else Color.Black.copy(alpha = 0.05f))
-            .border(1.dp,
-                if (dark) Color.White.copy(alpha = 0.18f)
-                else Color.Black.copy(alpha = 0.10f), CircleShape),
+            .background(Color(DesignTokens.elevated(dark)))
+            .border(1.dp, Color(DesignTokens.border(dark)), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         if (bitmap != null) {
@@ -537,10 +527,10 @@ internal fun AppLockSettingsCard(
 
     Column(Modifier.fillMaxWidth()
         .clip(RoundedCornerShape(DesignTokens.RadiusCardDp.dp))
-        .background(MaterialTheme.colorScheme.surface)
+        .background(Color(DesignTokens.surface(LocalAppDark.current)))
         .border(
             1.dp,
-            MaterialTheme.colorScheme.outline,
+            Color(DesignTokens.border(LocalAppDark.current)),
             RoundedCornerShape(DesignTokens.RadiusCardDp.dp),
         )
         .padding(18.dp)) {
@@ -781,6 +771,7 @@ private fun PinEntryDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(DesignTokens.RadiusCardDp.dp),
         containerColor = MaterialTheme.colorScheme.surface,
         title = { Text(title, color = MaterialTheme.colorScheme.onSurface) },
         text = {

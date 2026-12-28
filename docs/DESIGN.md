@@ -1,4 +1,4 @@
-# TG Drive Design System (Step 3 Phase 3, 2026-12-28)
+# TG Drive Design System (Step 3 Phase 4, 2026-12-28)
 
 Direction: deep-black dark surfaces, lavender accent, rounded cards,
 subtle borders. MEGA/Drive structure stays. No copied code, assets, or
@@ -36,6 +36,14 @@ destinations, colour only where it means something.
 - Transfers: elevated header with real queue/history counts, stacked
   Pause / Cancel all controls, accent progress, Completed and Failed
   history.
+- Login / API setup: theme canvas and surface card, no glow wash.
+  Number-first sign-in stays; first-time api_id/api_hash stays.
+- Lock: fingerprint first, medium Unlock, PIN behind Use PIN, circular
+  logo. Theme surfaces; lock logic unchanged.
+- Dialogs and the + New sheet use rounded theme surfaces. Empty and
+  loading states use an outline icon on an elevated circle, no glow.
+- Cancelled auto-backup items are skipped on later runs until the phone
+  file changes. Manual upload of the same file stays allowed.
 - Radius: cards 20dp, storage 24dp, search/nav 28dp, chips full.
 - Motion: 150–250ms colour/press transitions; list appear stays instant.
 - English only. Circular logo unchanged. Theme Light / Dark / System.
